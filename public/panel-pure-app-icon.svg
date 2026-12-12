@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Panel Pure</title>
+  <rect width="512" height="512" fill="#ffffff"/>
+  <path d="M126 66h142c29 0 46 17 46 46v82H207c-32 0-51 19-51 51v201h-31c-31 0-49-18-49-49V116c0-32 18-50 50-50z" fill="#0d563e"/>
+  <path d="M272 139h31c72 0 113 40 113 111v36c0 72-40 112-112 112h-45v48H158V257c0-74 42-118 114-118z" fill="#153b59"/>
+  <path d="M205 164h63v72c0 17-10 27-27 27h-64v-72c0-17 10-27 28-27z" fill="#78b900"/>
+</svg>

@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Panel Pure — Operations Dashboard",
+  "short_name": "Panel Pure",
+  "description": "Manage Panel Pure clients, inspections, cleaning schedules and operations.",
+  "lang": "en-IN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#f5f7f5",
+  "theme_color": "#153d30",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/panel-pure-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
