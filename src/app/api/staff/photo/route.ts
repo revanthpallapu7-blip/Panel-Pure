@@ -26,7 +26,8 @@ export async function GET(request: NextRequest) {
     if (!job || (employee && !isAssigned(job, employee))) return NextResponse.json({ error: "Photo not found." }, { status: 404 });
     const result = await get(pathname, { access: "private", useCache: false });
     if (!result || result.statusCode !== 200 || !result.stream) return NextResponse.json({ error: "Photo not found." }, { status: 404 });
-    return new Response(result.stream, { headers: { "Cache-Control": "private, no-store", "Content-Type": "image/jpeg" } });
+    const contentType = pathname.endsWith(".png") ? "image/png" : pathname.endsWith(".webp") ? "image/webp" : "image/jpeg";
+    return new Response(result.stream, { headers: { "Cache-Control": "private, no-store", "Content-Type": contentType } });
   } catch {
     return NextResponse.json({ error: "Unable to load photo." }, { status: 500 });
   }
