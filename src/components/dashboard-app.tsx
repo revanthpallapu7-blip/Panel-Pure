@@ -317,7 +317,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
       {mobileOpen ? <button className="sidebar-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} /> : null}
       <aside className={"sidebar " + (mobileOpen ? "sidebar-open" : "")}>
         <div className="sidebar-brand">
-          <div className="sidebar-logo"><img src="/panel-pure-logo.webp" alt="Panel Pure" /></div>
+          <div className="sidebar-logo"><img src="/panel-pure-logo-v2.webp" alt="Panel Pure" /></div>
           <button className="icon-button sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18} /></button>
         </div>
         <div className="workspace-switcher"><div className="workspace-avatar">PP</div><div><b>Panel Pure</b><span>Hyderabad workspace</span></div><ChevronDown size={15} /></div>

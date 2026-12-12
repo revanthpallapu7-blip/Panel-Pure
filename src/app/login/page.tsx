@@ -35,7 +35,7 @@ export default function LoginPage() {
       <div className="login-art">
         <div className="login-art-inner">
           <div className="brand-lockup brand-lockup-light">
-            <img className="login-brand-logo" src="/panel-pure-logo.webp" alt="Panel Pure" />
+            <img className="login-brand-logo" src="/panel-pure-logo-v2.webp" alt="Panel Pure" />
           </div>
           <div className="login-message">
             <span className="eyebrow eyebrow-light">OPERATIONS, IN CONTROL</span>
