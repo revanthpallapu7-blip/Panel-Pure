@@ -18,7 +18,7 @@ export default function StaffDashboard({ employee }: { employee: string }) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [wages, setWages] = useState<DataRow[]>([]);
   const [alertMessage, setAlertMessage] = useState("");
-  const knownJobIds = useRef<Set<string> | null>(null);
+  const knownAssignments = useRef<Map<string, string> | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
@@ -31,8 +31,12 @@ export default function StaffDashboard({ employee }: { employee: string }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Unable to load jobs.");
       const nextJobs = result.jobs || [];
-      if (knownJobIds.current) {
-        const newlyAssigned = nextJobs.filter((job: Job) => !knownJobIds.current?.has(job.id));
+      if (knownAssignments.current) {
+        const newlyAssigned = nextJobs.filter((job: Job) => {
+          const previous = knownAssignments.current?.get(job.id) || "";
+          const names = previous.split(/[,;\\n]/).map((name) => name.trim().toLowerCase());
+          return !names.includes(String(result.employee || "").trim().toLowerCase());
+        });
         if (newlyAssigned.length) {
           const first = newlyAssigned[0];
           const notice = newlyAssigned.length === 1 ? "New job assigned: " + (first.client || first.site || "Site visit") : newlyAssigned.length + " new jobs have been assigned.";
@@ -40,7 +44,7 @@ export default function StaffDashboard({ employee }: { employee: string }) {
           if ("Notification" in window && Notification.permission === "granted") new Notification("Panel Pure · New work assigned", { body: notice });
         }
       }
-      knownJobIds.current = new Set(nextJobs.map((job: Job) => job.id));
+      knownAssignments.current = new Map(nextJobs.map((job: Job) => [job.id, String(job.assigned || result.employee || "")]));
       setJobs(nextJobs);
       setWages(result.wages || []);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to load jobs."); }
