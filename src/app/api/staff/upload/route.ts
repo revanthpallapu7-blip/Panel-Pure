@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { put } from "@vercel/blob";
+import { del, put } from "@vercel/blob";
 import { randomUUID } from "node:crypto";
 import { employeeFromRequest } from "@/lib/auth";
 import { readDashboardData, writeDashboardData } from "@/lib/data";
@@ -9,11 +9,44 @@ export const runtime = "nodejs";
 export const preferredRegion = "bom1";
 
 function isAssigned(row: DataRow, employee: string) {
-  return String(row.assigned || "").split(/[,;\n]/).map((name) => name.trim().toLowerCase()).includes(employee.trim().toLowerCase());
+  return String(row.assigned || "").split(/[,;\\n]/).map((name) => name.trim().toLowerCase()).includes(employee.trim().toLowerCase());
 }
 function parsePhotos(value: unknown): string[] {
   try { const parsed = JSON.parse(String(value || "[]")); return Array.isArray(parsed) ? parsed.filter((item) => typeof item === "string") : []; }
   catch { return []; }
+}
+export async function DELETE(request: NextRequest) {
+  const employee = employeeFromRequest(request);
+  if (!employee) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    if (!process.env.BLOB_READ_WRITE_TOKEN) return NextResponse.json({ error: "Photo storage is not configured." }, { status: 503 });
+    const body = await request.json();
+    const id = String(body?.jobId || "");
+    const phase = String(body?.phase || "");
+    const pathname = String(body?.pathname || "");
+    if (!id || !["before", "after"].includes(phase) || !/^staff-proof\\/[A-Za-z0-9_-]+\\/(before|after)-[A-Za-z0-9-]+\\.(jpg|png|webp)$/.test(pathname)) {
+      return NextResponse.json({ error: "Invalid photo removal request." }, { status: 400 });
+    }
+    if (!pathname.startsWith(`staff-proof/${id}/`) || !pathname.includes(`/${phase}-`)) {
+      return NextResponse.json({ error: "This photo does not belong to the selected job and stage." }, { status: 400 });
+    }
+    const data = await readDashboardData();
+    const index = data.work.findIndex((row) => row.id === id && isAssigned(row, employee));
+    if (index < 0) return NextResponse.json({ error: "This job is not assigned to your account." }, { status: 403 });
+    const key = phase === "before" ? "beforePhotos" : "afterPhotos";
+    const current = parsePhotos(data.work[index][key]);
+    if (!current.includes(pathname)) return NextResponse.json({ error: "Photo not found on this job." }, { status: 404 });
+
+    const nextPhotos = current.filter((item) => item !== pathname);
+    const work = [...data.work];
+    work[index] = { ...work[index], [key]: JSON.stringify(nextPhotos), employeeUpdatedAt: new Date().toISOString(), employeeUpdatedBy: employee };
+    await writeDashboardData({ ...data, work });
+    // Remove the private Blob only after its reference has been removed from the job.
+    await del(pathname);
+    return NextResponse.json({ ok: true, photos: nextPhotos });
+  } catch {
+    return NextResponse.json({ error: "Unable to remove photo. Please retry." }, { status: 500 });
+  }
 }
 export async function POST(request: NextRequest) {
   const employee = employeeFromRequest(request);
