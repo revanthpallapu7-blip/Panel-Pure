@@ -169,6 +169,7 @@ export default function StaffDashboard({ employee }: { employee: string }) {
             </div>
             <div className="staff-job-actions">
               {job.status !== "In Progress" && !complete ? <button className="staff-secondary" onClick={() => void updateStatus(job, "In Progress")} disabled={busy === job.id}>Mark started</button> : null}
+              {job.status === "In Progress" ? <button className="staff-secondary" onClick={() => void updateStatus(job, "Scheduled")} disabled={busy === job.id}>Undo start · Reset to scheduled</button> : null}
               {!complete ? <button className="staff-primary" onClick={() => void updateStatus(job, "Completed")} disabled={busy === job.id || before.length === 0 || after.length === 0}>{busy === job.id ? "Saving…" : "Mark job completed"} <CheckCircle2 size={16} /></button> : <span className="staff-completed-note"><CheckCircle2 size={16} /> Job completed</span>}
               <button className="staff-delete-job" onClick={() => void deleteJob(job)} disabled={busy === job.id + "delete"}><Trash2 size={15}/> {busy === job.id + "delete" ? "Deleting…" : "Delete job"}</button>
             </div>
