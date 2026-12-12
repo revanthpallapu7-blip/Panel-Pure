@@ -8,7 +8,8 @@ export const metadata: Metadata = {
   applicationName: "Panel Pure",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: [{ url: "/panel-pure-app-icon.svg", type: "image/svg+xml" }]
+    icon: [{ url: "/panel-pure-app-icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/panel-pure-app-icon-192.png", sizes: "192x192", type: "image/png" }]
   },
   appleWebApp: {
     capable: true,

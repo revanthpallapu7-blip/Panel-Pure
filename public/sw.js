@@ -1,9 +1,10 @@
-const CACHE_NAME = "panel-pure-shell-v1";
+const CACHE_NAME = "panel-pure-shell-v2";
 const OFFLINE_URL = "/offline.html";
 const SHELL_ASSETS = [
   OFFLINE_URL,
   "/manifest.webmanifest",
-  "/panel-pure-app-icon.svg"
+  "/panel-pure-app-icon-192.png",
+  "/panel-pure-logo.webp"
 ];
 
 self.addEventListener("install", (event) => {
@@ -48,7 +49,8 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname === "/manifest.webmanifest" ||
-    url.pathname === "/panel-pure-app-icon.svg"
+    url.pathname === "/panel-pure-app-icon-192.png" ||
+    url.pathname === "/panel-pure-logo.webp"
   ) {
     event.respondWith(
       caches.match(request).then((cached) => {
