@@ -499,6 +499,11 @@ tbody tr:hover { background: #fbfdfb; }
 .staff-no-photos { margin:13px 0; color:#a1aaa3; font-size:9px; }
 .staff-photo-grid { display:flex; flex-wrap:wrap; gap:7px; margin:11px 0; }
 .staff-photo-grid a { width:72px; overflow:hidden; border:1px solid #e5ebe5; border-radius:7px; background:#fff; }
+.staff-photo-item { position:relative; width:72px; }
+.staff-photo-item a { display:block; width:72px; }
+.staff-remove-photo { position:absolute; top:4px; right:4px; display:flex; align-items:center; justify-content:center; width:21px; height:21px; padding:0; border:1px solid #f0d4d0; border-radius:50%; background:#fff; color:#ad5148; cursor:pointer; box-shadow:0 1px 4px #0002; }
+.staff-remove-photo:hover { background:#fff0ed; }
+.staff-remove-photo:disabled { opacity:.5; cursor:wait; }
 .staff-photo-grid img { display:block; width:72px; height:62px; object-fit:cover; }
 .staff-photo-grid a span { display:block; padding:4px; color:#718076; font-size:8px; text-align:center; }
 .staff-upload-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:35px; width:100%; border:1px dashed #bdcfc0; border-radius:7px; color:#42684c; background:#f4f8f4; font-size:9px; font-weight:700; cursor:pointer; }
