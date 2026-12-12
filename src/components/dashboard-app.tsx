@@ -99,6 +99,7 @@ const fields: Record<CollectionKey, Field[]> = {
   inspections: [
     { key: "client", label: "Client / prospect", required: true },
     { key: "site", label: "Site name" },
+    { key: "location", label: "Site location / address", type: "textarea", placeholder: "Enter site address or paste a Google Maps link" },
     { key: "date", label: "Inspection date", type: "date" },
     { key: "capacity", label: "Plant capacity (kW)", type: "number" },
     { key: "panels", label: "Panel count", type: "number" },
@@ -158,7 +159,7 @@ const displayFields: Record<CollectionKey, string[]> = {
   leads: ["name", "phone", "site", "capacity", "status", "nextFollowup"],
   clients: ["name", "contact", "phone", "site", "capacity", "status"],
   work: ["client", "site", "date", "time", "assigned", "panels", "status"],
-  inspections: ["client", "site", "date", "capacity", "panels", "status"],
+  inspections: ["client", "site", "location", "date", "capacity", "panels", "status"],
   quotations: ["client", "site", "date", "amount", "frequency", "status", "followup"],
   contracts: ["client", "site", "start", "end", "value", "status"],
   operations: ["job", "client", "date", "assigned", "status", "cost"],
