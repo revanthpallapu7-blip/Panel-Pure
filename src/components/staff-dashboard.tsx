@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, Camera, CheckCircle2, Clock3, LogOut, MapPin, RefreshCw, UploadCloud, Bell, Wallet, Trash2 } from "lucide-react";
+import { CalendarDays, Camera, CheckCircle2, Clock3, LogOut, MapPin, RefreshCw, UploadCloud, Bell, Wallet, Trash2, X } from "lucide-react";
 import type { DataRow } from "@/lib/types";
 
 type Job = DataRow & { beforePhotos?: string; afterPhotos?: string };
@@ -9,9 +9,9 @@ function photos(value: unknown): string[] {
   try { const parsed = JSON.parse(String(value || "[]")); return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : []; }
   catch { return []; }
 }
-function PhotoStrip({ paths, label }: { paths: string[]; label: string }) {
+function PhotoStrip({ paths, label, onRemove, disabled }: { paths: string[]; label: string; onRemove: (path: string) => void; disabled?: boolean }) {
   if (!paths.length) return <p className="staff-no-photos">No {label.toLowerCase()} photos uploaded yet.</p>;
-  return <div className="staff-photo-grid">{paths.map((path, index) => <a key={path} href={`/api/staff/photo?pathname=${encodeURIComponent(path)}`} target="_blank" rel="noreferrer"><img src={`/api/staff/photo?pathname=${encodeURIComponent(path)}`} alt={label + " " + (index + 1)} /><span>{label} {index + 1}</span></a>)}</div>;
+  return <div className="staff-photo-grid">{paths.map((path, index) => <div className="staff-photo-item" key={path}><a href={`/api/staff/photo?pathname=${encodeURIComponent(path)}`} target="_blank" rel="noreferrer"><img src={`/api/staff/photo?pathname=${encodeURIComponent(path)}`} alt={label + " " + (index + 1)} /><span>{label} {index + 1}</span></a><button type="button" className="staff-remove-photo" onClick={() => onRemove(path)} disabled={disabled} aria-label={"Remove " + label + " photo " + (index + 1)} title="Remove photo"><X size={14} /></button></div>)}</div>;
 }
 
 export default function StaffDashboard({ employee }: { employee: string }) {
@@ -92,6 +92,19 @@ export default function StaffDashboard({ employee }: { employee: string }) {
     finally { setBusy(""); }
   }
 
+  async function removePhoto(job: Job, phase: "before" | "after", pathname: string) {
+    if (!window.confirm("Remove this " + phase + "-cleaning photo? You can upload another one afterwards.")) return;
+    setBusy(job.id + phase); setMessage(""); setError("");
+    try {
+      const response = await fetch("/api/staff/upload", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: job.id, phase, pathname }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to remove photo.");
+      setJobs((current) => current.map((item) => item.id === job.id ? { ...item, [phase === "before" ? "beforePhotos" : "afterPhotos"]: JSON.stringify(result.photos) } : item));
+      setMessage("Photo removed. You can upload a replacement now.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to remove photo."); }
+    finally { setBusy(""); }
+  }
+
   async function deleteJob(job: Job) {
     const label = String(job.client || job.site || "this job");
     if (!window.confirm("Delete the assigned job for " + label + "? This cannot be undone.")) return;
@@ -150,8 +163,8 @@ export default function StaffDashboard({ employee }: { employee: string }) {
             <div className="staff-proof-section">
               <div className="staff-proof-head"><Camera size={16} /><b>Cleaning photo proof</b><span>{before.length + after.length} uploaded</span></div>
               <div className="staff-proof-columns">
-                <div className="staff-proof-block"><div><b>Before cleaning</b><span>{before.length} photos</span></div><PhotoStrip paths={before} label="Before" /><label className="staff-upload-button"><UploadCloud size={15} /> Upload before photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (event) => { const selected = Array.from(event.target.files || []); event.currentTarget.value = ""; for (const file of selected) await upload(job, "before", file); }} disabled={busy.startsWith(job.id)} /></label></div>
-                <div className="staff-proof-block"><div><b>After cleaning</b><span>{after.length} photos</span></div><PhotoStrip paths={after} label="After" /><label className="staff-upload-button"><UploadCloud size={15} /> Upload after photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (event) => { const selected = Array.from(event.target.files || []); event.currentTarget.value = ""; for (const file of selected) await upload(job, "after", file); }} disabled={busy.startsWith(job.id)} /></label></div>
+                <div className="staff-proof-block"><div><b>Before cleaning</b><span>{before.length} photos</span></div><PhotoStrip paths={before} label="Before" onRemove={(path) => void removePhoto(job, "before", path)} disabled={busy === job.id + "before"} /><label className="staff-upload-button"><UploadCloud size={15} /> Upload before photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (event) => { const selected = Array.from(event.target.files || []); event.currentTarget.value = ""; for (const file of selected) await upload(job, "before", file); }} disabled={busy.startsWith(job.id)} /></label></div>
+                <div className="staff-proof-block"><div><b>After cleaning</b><span>{after.length} photos</span></div><PhotoStrip paths={after} label="After" onRemove={(path) => void removePhoto(job, "after", path)} disabled={busy === job.id + "after"} /><label className="staff-upload-button"><UploadCloud size={15} /> Upload after photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (event) => { const selected = Array.from(event.target.files || []); event.currentTarget.value = ""; for (const file of selected) await upload(job, "after", file); }} disabled={busy.startsWith(job.id)} /></label></div>
               </div>
             </div>
             <div className="staff-job-actions">
