@@ -188,7 +188,14 @@ function statusClass(value: unknown) {
   return "status";
 }
 
-function PhotoProofLinks({ value }: { value: unknown }) {\n  let paths: string[] = [];\n  try { const parsed = JSON.parse(String(value || "[]")); if (Array.isArray(parsed)) paths = parsed.filter((item) => typeof item === "string"); } catch { /* legacy row without photo proof */ }\n  if (!paths.length) return <span className="proof-empty">—</span>;\n  return <a className="proof-link" href={"/api/staff/photo?pathname=" + encodeURIComponent(paths[0])} target="_blank" rel="noreferrer">{paths.length} · View</a>;\n}\n\nfunction makeId() {
+function PhotoProofLinks({ value }: { value: unknown }) {
+  let paths: string[] = [];
+  try { const parsed = JSON.parse(String(value || "[]")); if (Array.isArray(parsed)) paths = parsed.filter((item) => typeof item === "string"); } catch { /* legacy row without photo proof */ }
+  if (!paths.length) return <span className="proof-empty">—</span>;
+  return <a className="proof-link" href={"/api/staff/photo?pathname=" + encodeURIComponent(paths[0])} target="_blank" rel="noreferrer">{paths.length} · View</a>;
+}
+
+function makeId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
 }
 
