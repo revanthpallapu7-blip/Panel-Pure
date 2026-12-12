@@ -229,6 +229,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const [saveTime, setSaveTime] = useState("");
   const [dirty, setDirty] = useState(false);
+  const dirtyRef = useRef(false);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const saveVersion = useRef(0);
 
@@ -252,6 +253,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
         if (version === saveVersion.current) {
           setSaveTime(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }));
           setSaveState("saved");
+          dirtyRef.current = false;
           setDirty(false);
         }
       }).catch(() => {
@@ -267,13 +269,13 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
   useEffect(() => {
     let active = true;
     const refreshFromServer = async () => {
-      if (!active || dirty || saveState === "saving" || refreshInFlight.current || document.visibilityState !== "visible") return;
+      if (!active || dirtyRef.current || saveState === "saving" || refreshInFlight.current || document.visibilityState !== "visible") return;
       refreshInFlight.current = true;
       try {
         const response = await fetch("/api/data", { cache: "no-store" });
         if (!response.ok) return;
         const result = await response.json();
-        if (active && !dirty && result.data) setData(result.data);
+        if (active && !dirtyRef.current && result.data) setData(result.data);
       } catch {
         // Keep the current dashboard visible; the next polling cycle will retry.
       } finally {
@@ -292,6 +294,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
   }, [dirty, saveState]);
 
   const updateData = (updater: (current: AppData) => AppData) => {
+    dirtyRef.current = true;
     setData((current) => updater(current));
     setDirty(true);
   };
