@@ -68,3 +68,9 @@
 @media (min-width: 761px) {
   .mobile-bottom-nav { display: none; }
 }
+
+/* Login controls need a 16px input font on iOS to prevent focus zoom. */
+@media (max-width: 760px) {
+  .login-form .password-field input { font-size: 16px !important; }
+  .login-shell, .login-panel, .login-form-wrap { min-width: 0; }
+}
