@@ -4,6 +4,7 @@ import { readDashboardData } from "@/lib/data";
 
 export async function POST(request: NextRequest) {
   try {
+    if (!process.env.EMPLOYEE_PASSWORD) return NextResponse.json({ error: "Employee sign-in is not activated yet. Ask the administrator to configure EMPLOYEE_PASSWORD in Vercel." }, { status: 503 });
     const body = await request.json();
     const name = typeof body?.name === "string" ? body.name.trim() : "";
     if (!name || !employeePasswordMatches(body?.password)) {
