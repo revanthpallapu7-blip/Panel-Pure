@@ -449,6 +449,31 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
             </section>
           ) : null}
 
+          {active === "quotations" ? (
+            <section className="module-card quotation-workspace">
+              <div className="quotation-workspace-head">
+                <div>
+                  <span className="eyebrow">LIVE QUOTATION</span>
+                  <h2>Quotation workspace</h2>
+                  <p>Create, review and work on the quotation without leaving Panel Pure.</p>
+                </div>
+                <a className="secondary-button" href="https://panel-pure.vercel.app/staff/quotation/l293wu3IMsxurxltTE3a4SWE1N2JIEz4" target="_blank" rel="noopener noreferrer">
+                  <ExternalLink size={16} /> Open separately
+                </a>
+              </div>
+              <div className="quotation-embed-wrap">
+                <iframe
+                  className="quotation-embed"
+                  src="https://panel-pure.vercel.app/staff/quotation/l293wu3IMsxurxltTE3a4SWE1N2JIEz4"
+                  title="Panel Pure quotation workspace"
+                  loading="lazy"
+                  allow="clipboard-read; clipboard-write"
+                />
+              </div>
+              <p className="quotation-embed-note">If the quotation service does not allow embedding, use “Open separately” to work in its own tab. Your quotation tracker below remains available.</p>
+            </section>
+          ) : null}
+
           {collection && active !== "work" ? (
             <section className="module-card">
               <div className="table-toolbar">
