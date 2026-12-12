@@ -163,6 +163,9 @@ tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover { background: #fbfdfb; }
 .clickable-row { cursor: pointer; }
 .row-actions { display: flex; align-items: center; gap: 3px; }
+.delete-text-action { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 29px; padding: 0 8px; border: 1px solid #f0deda; border-radius: 7px; background: #fff8f7; color: #a94f45; font-size: 10px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.delete-text-action:hover,.cold-call-actions .delete-cold-call:hover { background: #faefed; border-color: #e8c9c3; color: #913c34; }
+.cold-call-actions .delete-cold-call { border-color: #f0deda; background: #fff8f7; color: #a94f45; }
 .delete-icon:hover { color: #b65d52; background: #faefed; border-color: #f3ded9; }
 .table-footer { display: flex; justify-content: space-between; padding: 12px 19px; border-top: 1px solid #edf1ed; color: #9aa49d; font-size: 9px; }
 
