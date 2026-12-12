@@ -1,9 +1,11 @@
-const CACHE_NAME = "panel-pure-shell-v3";
+const CACHE_NAME = "panel-pure-shell-v4";
 const OFFLINE_URL = "/offline.html";
 const SHELL_ASSETS = [
   OFFLINE_URL,
   "/manifest.webmanifest",
-  "/panel-pure-app-icon-192.png",
+  "/panel-pure-app-icon-accurate-192.png",
+  "/panel-pure-app-icon-accurate-512.png",
+  "/panel-pure-apple-touch-icon.png",
   "/panel-pure-logo-v2.webp"
 ];
 
@@ -49,7 +51,9 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname === "/manifest.webmanifest" ||
-    url.pathname === "/panel-pure-app-icon-192.png" ||
+    url.pathname === "/panel-pure-app-icon-accurate-192.png" ||
+    url.pathname === "/panel-pure-app-icon-accurate-512.png" ||
+    url.pathname === "/panel-pure-apple-touch-icon.png" ||
     url.pathname === "/panel-pure-logo-v2.webp"
   ) {
     event.respondWith(
