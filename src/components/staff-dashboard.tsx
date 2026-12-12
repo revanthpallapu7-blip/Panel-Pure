@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CalendarDays, Camera, CheckCircle2, Clock3, LogOut, MapPin, RefreshCw, UploadCloud } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CalendarDays, Camera, CheckCircle2, Clock3, LogOut, MapPin, RefreshCw, UploadCloud, Bell, Wallet } from "lucide-react";
 import type { DataRow } from "@/lib/types";
 
 type Job = DataRow & { beforePhotos?: string; afterPhotos?: string };
@@ -16,6 +16,9 @@ function PhotoStrip({ paths, label }: { paths: string[]; label: string }) {
 
 export default function StaffDashboard({ employee }: { employee: string }) {
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [wages, setWages] = useState<DataRow[]>([]);
+  const [alertMessage, setAlertMessage] = useState("");
+  const knownJobIds = useRef<Set<string> | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
@@ -27,11 +30,34 @@ export default function StaffDashboard({ employee }: { employee: string }) {
       const response = await fetch("/api/staff/jobs", { cache: "no-store" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Unable to load jobs.");
-      setJobs(result.jobs || []);
+      const nextJobs = result.jobs || [];
+      if (knownJobIds.current) {
+        const newlyAssigned = nextJobs.filter((job: Job) => !knownJobIds.current?.has(job.id));
+        if (newlyAssigned.length) {
+          const first = newlyAssigned[0];
+          const notice = newlyAssigned.length === 1 ? "New job assigned: " + (first.client || first.site || "Site visit") : newlyAssigned.length + " new jobs have been assigned.";
+          setAlertMessage(notice);
+          if ("Notification" in window && Notification.permission === "granted") new Notification("Panel Pure · New work assigned", { body: notice });
+        }
+      }
+      knownJobIds.current = new Set(nextJobs.map((job: Job) => job.id));
+      setJobs(nextJobs);
+      setWages(result.wages || []);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to load jobs."); }
     finally { setLoading(false); }
   }
-  useEffect(() => { void loadJobs(); }, []);
+  useEffect(() => {
+    void loadJobs();
+    const timer = window.setInterval(() => { void loadJobs(); }, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  async function enableNotifications() {
+    if (!("Notification" in window)) { setError("This browser does not support desktop notifications."); return; }
+    const permission = await Notification.requestPermission();
+    if (permission === "granted") setMessage("Assignment notifications enabled on this device.");
+    else setError("Notifications are blocked. Allow them in your browser settings.");
+  }
 
   async function updateStatus(job: Job, status: string) {
     setBusy(job.id); setMessage(""); setError("");
@@ -76,6 +102,11 @@ export default function StaffDashboard({ employee }: { employee: string }) {
     </header>
     <section className="staff-content">
       <div className="staff-welcome"><div><span className="staff-eyebrow">YOUR WORKSPACE</span><h1>Today's work, clearly planned.</h1><p>View assigned sites, record cleaning progress and upload photo proof.</p></div><button className="staff-refresh" onClick={() => void loadJobs()} disabled={loading}><RefreshCw size={16} /> Refresh</button></div>
+      <div className="staff-toolbar-actions">
+        <button className="staff-refresh" onClick={() => void enableNotifications()}><Bell size={15} /> Enable alerts</button>
+        <span>Auto-refreshes every 30 seconds while this page is open.</span>
+      </div>
+      {alertMessage ? <div className="staff-assignment-alert"><Bell size={17} /><div><b>New work assigned</b><span>{alertMessage}</span></div><button onClick={() => setAlertMessage("")} aria-label="Dismiss notification">×</button></div> : null}
       <div className="staff-stats">
         <div><CalendarDays size={18} /><span>Assigned jobs</span><b>{jobs.length}</b></div>
         <div><Clock3 size={18} /><span>To complete</span><b>{activeCount}</b></div>
@@ -83,6 +114,10 @@ export default function StaffDashboard({ employee }: { employee: string }) {
       </div>
       {message ? <div className="staff-success">{message}</div> : null}
       {error ? <div className="staff-error staff-banner">{error}</div> : null}
+      <section className="staff-wages">
+        <div className="staff-wages-heading"><div><span className="staff-eyebrow">PAYMENT HISTORY</span><h2><Wallet size={18} /> My wages</h2><p>Wage payments recorded by the Panel Pure administrator.</p></div><b>₹{wages.filter((row) => row.status === "Paid").reduce((sum, row) => sum + Number(row.amount || 0), 0).toLocaleString("en-IN")}</b></div>
+        {wages.length ? <div className="staff-wage-list">{wages.map((wage) => <div className="staff-wage-row" key={wage.id}><div><b>{wage.title || "Wage payment"}</b><span>{wage.wagePeriod ? String(wage.wagePeriod) + " · " : ""}{wage.date || "Date not set"}{wage.paymentMethod ? " · " + wage.paymentMethod : ""}</span></div><strong>₹{Number(wage.amount || 0).toLocaleString("en-IN")}</strong><em className={wage.status === "Paid" ? "is-paid" : ""}>{wage.status || "Pending"}</em></div>)}</div> : <p className="staff-no-wages">No wage payments have been recorded yet.</p>}
+      </section>
       <div className="staff-section-heading"><div><h2>My assigned jobs</h2><p>Only work assigned to your team account appears here.</p></div></div>
       {loading ? <div className="staff-empty">Loading your assigned jobs…</div> : jobs.length === 0 ? <div className="staff-empty"><CheckCircle2 size={27} /><b>No jobs assigned yet</b><span>Your administrator will assign work here when it is scheduled.</span></div> : <div className="staff-job-list">
         {jobs.map((job) => {
