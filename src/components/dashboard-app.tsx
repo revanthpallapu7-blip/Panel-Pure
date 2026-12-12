@@ -428,7 +428,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
             />
           ) : null}
 
-          {active === "coldcalls" ? <ColdCallPlanner leads={data.leads} view={callView} onView={setCallView} onAdd={() => openAdd("leads")} onEdit={(row) => openEdit("leads", row)} onImport={(rows) => updateData(current => ({ ...current, leads: [...rows, ...current.leads] }))} /> : null}
+          {active === "coldcalls" ? <ColdCallPlanner leads={data.leads} view={callView} onView={setCallView} onAdd={() => openAdd("leads")} onEdit={(row) => openEdit("leads", row)} onImport={(rows) => updateData(current => ({ ...current, leads: [...rows, ...current.leads] }))} onDelete={(row) => deleteRow("leads", row.id)} /> : null}
 
           {active === "work" ? (
             <section className="module-card work-card">
@@ -463,7 +463,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
                     <tbody>
                       {(jobView === "history" ? completedJobs : upcomingJobs).map((row) => <tr key={row.id} onClick={() => openEdit("work", row)} className="clickable-row">
                         {displayFields.work.map((key) => <td key={key}>{key === "status" ? <span className={statusClass(row[key])}>{String(row[key] || "Scheduled")}</span> : key === "date" ? shortDate(row[key]) : key === "panels" ? row[key] ? Number(row[key]).toLocaleString("en-IN") : "—" : key === "beforePhotos" || key === "afterPhotos" ? <PhotoProofLinks value={row[key]} /> : row[key] || "—"}</td>)}
-                        <td><button className="icon-button" onClick={(event) => { event.stopPropagation(); openEdit("work", row); }}><MoreHorizontal size={17} /></button></td>
+                        <td><div className="row-actions"><button className="icon-button" aria-label="Edit scheduled work" title="Edit" onClick={(event) => { event.stopPropagation(); openEdit("work", row); }}><MoreHorizontal size={17} /></button><button className="delete-text-action" title="Delete scheduled work" onClick={(event) => { event.stopPropagation(); deleteRow("work", row.id); }}><X size={13}/> Delete</button></div></td>
                       </tr>)}
                     </tbody>
                   </table>
@@ -509,7 +509,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
                   <tbody>
                     {filteredRows.map((row) => <tr key={row.id}>
                       {displayFields[collection].map((key) => <td key={key}>{key === "status" || key === "priority" ? <span className={statusClass(row[key])}>{String(row[key] || "—")}</span> : ["date", "due", "start", "end", "nextFollowup", "followup"].includes(key) ? shortDate(row[key]) : ["amount", "value", "cost"].includes(key) && row[key] !== undefined ? money(row[key]) : row[key] === undefined || row[key] === "" ? "—" : String(row[key])}</td>)}
-                      <td><div className="row-actions"><button className="icon-button" aria-label="Edit record" onClick={() => openEdit(collection, row)}><MoreHorizontal size={17} /></button><button className="icon-button delete-icon" aria-label="Delete record" onClick={() => deleteRow(collection, row.id)}><X size={16} /></button></div></td>
+                      <td><div className="row-actions"><button className="icon-button" aria-label="Edit record" onClick={() => openEdit(collection, row)}><MoreHorizontal size={17} /></button><button className="delete-text-action" aria-label="Delete record" title="Delete record" onClick={() => deleteRow(collection, row.id)}><X size={13}/> Delete</button></div></td>
                     </tr>)}
                   </tbody>
                 </table>
@@ -609,7 +609,7 @@ function parseProspectText(raw: string): ImportedProspect[] {
     return row;
   }).filter(row => row.name);
 }
-function ColdCallPlanner({ leads, view, onView, onAdd, onEdit, onImport }: { leads: DataRow[]; view: "today" | "upcoming" | "overdue" | "all"; onView: (view: "today" | "upcoming" | "overdue" | "all") => void; onAdd: () => void; onEdit: (row: DataRow) => void; onImport: (rows: DataRow[]) => void }) {
+function ColdCallPlanner({ leads, view, onView, onAdd, onEdit, onImport, onDelete }: { leads: DataRow[]; view: "today" | "upcoming" | "overdue" | "all"; onView: (view: "today" | "upcoming" | "overdue" | "all") => void; onAdd: () => void; onEdit: (row: DataRow) => void; onImport: (rows: DataRow[]) => void; onDelete: (row: DataRow) => void }) {
   const [draftText, setDraftText] = useState("");
   const [preview, setPreview] = useState<ImportedProspect[]>([]);
   const [fileName, setFileName] = useState("");
@@ -643,7 +643,7 @@ function ColdCallPlanner({ leads, view, onView, onAdd, onEdit, onImport }: { lea
       <div className="cold-call-company"><b>{row.name || "Unnamed company"}</b><span>{[row.contactPerson,row.designation].filter(Boolean).join(" · ") || "Contact person not added"}</span><small>{[row.site,row.capacity ? row.capacity+" kW" : ""].filter(Boolean).join(" · ")}</small></div>
       <div className="cold-call-date"><b>{shortDate(row.callDate || row.nextFollowup)}</b><span>{row.callTime || "Time not set"}</span></div>
       <div className="cold-call-outcome"><span className={statusClass(row.callOutcome || row.status)}>{row.callOutcome || row.status || "New"}</span><small>{row.status || "New lead"}</small></div>
-      <div className="cold-call-actions">{row.phone ? <a href={"tel:"+String(row.phone)} onClick={e=>e.stopPropagation()}><Phone size={15}/> Call</a> : <span>No phone</span>}<button onClick={e=>{e.stopPropagation();onEdit(row)}}>Update</button></div>
+      <div className="cold-call-actions">{row.phone ? <a href={"tel:"+String(row.phone)} onClick={e=>e.stopPropagation()}><Phone size={15}/> Call</a> : <span>No phone</span>}<button onClick={e=>{e.stopPropagation();onEdit(row)}}>Update</button><button className="delete-cold-call" title="Delete prospect" onClick={e=>{e.stopPropagation();onDelete(row)}}><X size={13}/> Delete</button></div>
     </article>)}
     {!visible.length ? <EmptyState title={view==="today"?"No calls scheduled for today":view==="upcoming"?"No upcoming calls":view==="overdue"?"No overdue calls":"No prospects saved yet"} detail="Save company and contact details, then set a call date and time to build your calling plan." action="Save prospect" onAction={onAdd}/> : null}</div>
     <p className="cold-call-tip">After each call, update the outcome and set the next follow-up date. Your call plan stays with the company record.</p>
