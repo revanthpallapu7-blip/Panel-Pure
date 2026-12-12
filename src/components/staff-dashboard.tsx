@@ -156,7 +156,7 @@ export default function StaffDashboard({ employee }: { employee: string }) {
           const after = photos(job.afterPhotos);
           const complete = job.status === "Completed";
           return <article className="staff-job-card" key={job.id}>
-            <div className="staff-job-head"><div><span className="staff-job-date">{job.date || "Date not set"} {job.time ? "· " + job.time : ""}</span><h3>{job.client || "Client site"}</h3><p><MapPin size={14} /> {job.site || job.address || "Site address not provided"}</p></div><span className={"staff-status " + (complete ? "is-complete" : job.status === "In Progress" ? "is-progress" : "")}>{job.status || "Scheduled"}</span></div>
+            <div className="staff-job-head"><div><span className="staff-job-date">{job.date || "Date not set"} {job.time ? "· " + job.time : ""}</span><h3>{job.client || "Client site"}</h3><p><MapPin size={14} /> {job.site || job.address || "Site address not provided"} {job.address || job.site ? <a className="staff-open-map" href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(String(job.address || job.site))} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>Open in Maps</a> : null}</p></div><span className={"staff-status " + (complete ? "is-complete" : job.status === "In Progress" ? "is-progress" : "")}>{job.status || "Scheduled"}</span></div>
             {job.address ? <div className="staff-site-address">{job.address}</div> : null}
             <div className="staff-job-meta"><span>Panels <b>{job.panels || "—"}</b></span><span>Assigned <b>{job.assigned || employee}</b></span></div>
             {job.notes ? <div className="staff-instructions"><b>Site instructions</b><p>{job.notes}</p></div> : null}
