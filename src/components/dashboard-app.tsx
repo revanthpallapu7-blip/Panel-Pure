@@ -542,11 +542,11 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
                 <div className="export-label"><b>Panel Pure Website</b><span>Open our official website</span><small>https://panel-pure.vercel.app</small></div>
                 <span className="text-button">Open website <ArrowUpRight size={15} /></span>
               </a>
-              <button type="button" className="export-row links-internal-action" onClick={() => changeModule("quotations")}>
+              <a className="export-row" href="https://panel-pure.vercel.app/staff/quotation/l293wu3IMsxurxltTE3a4SWE1N2JIEz4" target="_blank" rel="noreferrer">
                 <div className="export-icon"><FileText size={18} /></div>
-                <div className="export-label"><b>Quotation Tracker</b><span>Open quotations saved in this dashboard</span><small>Internal dashboard section · no separate public quotation URL</small></div>
-                <span className="text-button">Open tracker <ArrowRight size={15} /></span>
-              </button>
+                <div className="export-label"><b>Quotation Tracker</b><span>Open the Panel Pure quotation portal</span><small>panel-pure.vercel.app/staff/quotation/…</small></div>
+                <span className="text-button">Open quotations <ArrowUpRight size={15} /></span>
+              </a>
             </section>
           ) : null}
 
