@@ -611,3 +611,26 @@ tbody tr:hover { background: #fbfdfb; }
 .staff-wage-row em.is-paid{background:#eaf4ec;color:#4d8058}
 .staff-no-wages{margin:13px 0 2px;color:#9aa49c;font-size:10px}
 @media(max-width:760px){.wage-summary-grid{grid-template-columns:1fr 1fr}.wage-summary-note{grid-column:1/-1}.staff-toolbar-actions{align-items:flex-start;flex-direction:column;gap:7px}.staff-wages{padding:14px}.staff-wage-row{gap:8px;flex-wrap:wrap}.staff-wage-row>div{flex-basis:60%}}
+
+
+/* Cold call planner */
+.cold-call-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.cold-call-summary>div{display:flex;flex-direction:column;gap:5px;padding:16px;border:1px solid #e5ece6;border-radius:11px;background:#f8faf8}
+.cold-call-summary span{color:#829187;font-size:9px;font-weight:800;letter-spacing:.1em}
+.cold-call-summary b{color:#244a34;font-size:25px;letter-spacing:-.04em}
+.cold-call-summary small{color:#98a39a;font-size:9px}
+.cold-call-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:15px;border-bottom:1px solid #edf1ed}
+.cold-call-list{display:grid}
+.cold-call-row{display:grid;grid-template-columns:minmax(180px,1.5fr) minmax(105px,.8fr) minmax(130px,.9fr) auto;align-items:center;gap:15px;padding:15px 5px;border-bottom:1px solid #eff2ef;cursor:pointer}
+.cold-call-row:hover{background:#fbfcfb}
+.cold-call-company,.cold-call-date,.cold-call-outcome{display:flex;min-width:0;flex-direction:column;gap:5px}
+.cold-call-company b{overflow:hidden;color:#2d4936;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.cold-call-company span,.cold-call-date span,.cold-call-outcome small{color:#7f8e83;font-size:10px}
+.cold-call-company small{color:#a0aaa2;font-size:9px}
+.cold-call-date b{color:#42594a;font-size:10px}
+.cold-call-actions{display:flex;align-items:center;gap:7px}
+.cold-call-actions a,.cold-call-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:0 9px;border:1px solid #dfe9e0;border-radius:7px;background:#f5f9f5;color:#3d6948;font-size:9px;font-weight:700;text-decoration:none;cursor:pointer}
+.cold-call-actions>span{color:#a2aca4;font-size:9px}
+.cold-call-tip{margin:13px 0 0;color:#8a978d;font-size:10px;line-height:1.6}
+@media(max-width:850px){.cold-call-row{grid-template-columns:1fr 1fr;gap:10px}.cold-call-actions{justify-content:flex-start}.cold-call-toolbar{align-items:flex-start;flex-direction:column}.cold-call-toolbar .segmented-tabs{max-width:100%;overflow-x:auto}}
+@media(max-width:560px){.cold-call-summary{gap:7px}.cold-call-summary>div{padding:11px}.cold-call-summary b{font-size:21px}.cold-call-summary small{font-size:8px}.cold-call-row{grid-template-columns:1fr 1fr;padding:13px 2px}.cold-call-company{grid-column:1/-1}}
