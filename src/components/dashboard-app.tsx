@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { AppData, CollectionKey, DataRow } from "@/lib/types";
+import MobileBottomNav from "@/components/mobile-bottom-nav";
 
 type ModuleKey =
   | "overview" | "leads" | "clients" | "work" | "inspections"
@@ -479,6 +480,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
         </div>
         <footer className="app-footer"><span>© {new Date().getFullYear()} Panel Pure · Solar care & maintenance</span><span><ShieldCheck size={13} /> Secure operations workspace</span></footer>
       </main>
+      <MobileBottomNav active={active} onNavigate={changeModule} onMore={() => setMobileOpen(true)} />
       {modal ? <RecordModal collection={modal.collection} row={modal.row} onClose={() => setModal(null)} onSave={saveRow} /> : null}
     </div>
   );
