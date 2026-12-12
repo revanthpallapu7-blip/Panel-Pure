@@ -3,7 +3,7 @@
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Banknote, BarChart3,
   CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight,
-  CircleHelp, ClipboardCheck, Clock3, FileText, Filter, FolderKanban, Gauge,
+  CircleHelp, ClipboardCheck, Clock3, ExternalLink, FileText, Filter, FolderKanban, Gauge,
   HandCoins, LayoutDashboard, ListChecks, LogOut, Menu, MoreHorizontal,
   Plus, Search, Settings, ShieldCheck, SunMedium, Users, Wallet, Wrench,
   X, Download, MapPin, Phone, Mail, PanelTop, Building2, CalendarClock,
