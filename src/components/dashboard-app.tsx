@@ -138,12 +138,19 @@ const fields: Record<CollectionKey, Field[]> = {
     { key: "notes", label: "Notes", type: "textarea" }
   ],
   finance: [
-    { key: "title", label: "Entry title", required: true },
+    { key: "title", label: "Payment / entry title", required: true, placeholder: "Daily wage, weekly wage, travel..." },
+    { key: "category", label: "Category", type: "select", options: ["Business expense", "Employee wage"] },
+    { key: "employee", label: "Employee name", placeholder: "Use the exact Field Team Member name" },
+    { key: "wagePeriod", label: "Wage period", placeholder: "e.g. 1–7 Dec 2026" },
+    { key: "daysWorked", label: "Days worked", type: "number" },
+    { key: "ratePerDay", label: "Rate per day (₹)", type: "number" },
     { key: "client", label: "Client / vendor" },
-    { key: "date", label: "Date", type: "date" },
-    { key: "type", label: "Entry type", type: "select", options: ["Income", "Expense", "Invoice", "Collection"] },
-    { key: "amount", label: "Amount (₹)", type: "number" },
-    { key: "status", label: "Status", type: "select", options: ["Pending", "Paid", "Overdue", "Part paid"] },
+    { key: "date", label: "Payment date", type: "date" },
+    { key: "type", label: "Entry type", type: "select", options: ["Expense", "Income", "Invoice", "Collection"] },
+    { key: "amount", label: "Amount paid / due (₹)", type: "number", required: true },
+    { key: "paymentMethod", label: "Payment method", type: "select", options: ["Cash", "UPI", "Bank transfer", "Other"] },
+    { key: "reference", label: "Transaction reference", placeholder: "UPI ID / transaction reference (optional)" },
+    { key: "status", label: "Payment status", type: "select", options: ["Paid", "Pending", "Part paid", "Overdue"] },
     { key: "notes", label: "Notes", type: "textarea" }
   ],
   tasks: [
@@ -164,7 +171,7 @@ const displayFields: Record<CollectionKey, string[]> = {
   quotations: ["client", "site", "date", "amount", "frequency", "status", "followup"],
   contracts: ["client", "site", "start", "end", "value", "status"],
   operations: ["job", "client", "date", "assigned", "status", "cost"],
-  finance: ["title", "client", "date", "type", "amount", "status"],
+  finance: ["title", "category", "employee", "wagePeriod", "date", "type", "amount", "paymentMethod", "status"],
   tasks: ["title", "assigned", "due", "priority", "status"]
 };
 
@@ -502,6 +509,8 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
             </section>
           ) : null}
 
+          {active === "finance" ? <WageSummary rows={data.finance} /> : null}
+
           {active === "reports" ? (
             <Reports data={data} onExport={exportCSV} />
           ) : null}
@@ -516,6 +525,19 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
       {modal ? <RecordModal collection={modal.collection} row={modal.row} onClose={() => setModal(null)} onSave={saveRow} /> : null}
     </div>
   );
+}
+
+function WageSummary({ rows }: { rows: DataRow[] }) {
+  const wageRows = rows.filter((row) => row.category === "Employee wage");
+  const paid = wageRows.filter((row) => row.status === "Paid").reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const pending = wageRows.filter((row) => row.status !== "Paid").reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const people = new Set(wageRows.map((row) => String(row.employee || "").trim()).filter(Boolean)).size;
+  return <section className="wage-summary-grid">
+    <div className="wage-summary-card"><span>Wages paid</span><b>{money(paid)}</b><small>Recorded as paid</small></div>
+    <div className="wage-summary-card"><span>Wages pending</span><b>{money(pending)}</b><small>Pending / part paid / overdue</small></div>
+    <div className="wage-summary-card"><span>Employees tracked</span><b>{people}</b><small>{wageRows.length} wage entries</small></div>
+    <div className="wage-summary-note"><b>Employee wage records</b><p>Choose “Employee wage”, enter the exact employee name from Settings, amount, payment date and status. Paid wage entries appear in that employee’s portal.</p></div>
+  </section>;
 }
 
 function Overview({
