@@ -428,7 +428,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
             />
           ) : null}
 
-          {active === "coldcalls" ? <ColdCallPlanner leads={data.leads} view={callView} onView={setCallView} onAdd={() => openAdd("leads")} onEdit={(row) => openEdit("leads", row)} /> : null}
+          {active === "coldcalls" ? <ColdCallPlanner leads={data.leads} view={callView} onView={setCallView} onAdd={() => openAdd("leads")} onEdit={(row) => openEdit("leads", row)} onImport={(rows) => updateData(current => ({ ...current, leads: [...rows, ...current.leads] }))} /> : null}
 
           {active === "work" ? (
             <section className="module-card work-card">
@@ -538,7 +538,37 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
 }
 
 
-function ColdCallPlanner({ leads, view, onView, onAdd, onEdit }: { leads: DataRow[]; view: "today" | "upcoming" | "overdue" | "all"; onView: (view: "today" | "upcoming" | "overdue" | "all") => void; onAdd: () => void; onEdit: (row: DataRow) => void }) {
+
+type ImportedProspect = { name: string; site: string; contactPerson: string; phone: string; email: string; notes: string };
+function parseProspectText(raw: string): ImportedProspect[] {
+  const lines = raw.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+  if (!lines.length) return [];
+  const split = (line: string, delimiter: string) => line.split(delimiter).map(value => value.trim().replace(/^["']|["']$/g, ""));
+  const delimiter = lines[0].includes("\\t") ? "\\t" : lines[0].includes("|") ? "|" : ",";
+  const headerWords = ["company","company name","business","name","location","site","address","contact","contact person","person","phone","mobile","email","notes"];
+  const first = split(lines[0], delimiter).map(value => value.toLowerCase());
+  const hasHeader = first.some(value => headerWords.includes(value));
+  const headers = hasHeader ? first : ["company","location","contact","phone","email","notes"];
+  const rows = hasHeader ? lines.slice(1) : lines;
+  const pick = (values: string[], aliases: string[]) => {
+    const index = headers.findIndex(header => aliases.includes(header));
+    return index >= 0 ? values[index] || "" : "";
+  };
+  return rows.map(line => {
+    const values = split(line, delimiter);
+    const company = pick(values, ["company","company name","business","name"]);
+    return {
+      name: company || values[0] || "",
+      site: pick(values, ["location","site","address"]) || values[1] || "",
+      contactPerson: pick(values, ["contact","contact person","person"]) || values[2] || "",
+      phone: pick(values, ["phone","mobile","contact number"]) || values[3] || "",
+      email: pick(values, ["email","e-mail"]) || values[4] || "",
+      notes: pick(values, ["notes","remarks"]) || values[5] || ""
+    };
+  }).filter(row => row.name.trim());
+}
+
+function ColdCallPlanner({ leads, view, onView, onAdd, onEdit, onImport }: { leads: DataRow[]; view: "today" | "upcoming" | "overdue" | "all"; onView: (view: "today" | "upcoming" | "overdue" | "all") => void; onAdd: () => void; onEdit: (row: DataRow) => void }) {
   const todayKey = today();
   const scheduled = leads.filter(row => String(row.callDate || row.nextFollowup || "").trim());
   const todayCalls = scheduled.filter(row => String(row.callDate || row.nextFollowup) === todayKey);
