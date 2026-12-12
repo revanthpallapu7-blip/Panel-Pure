@@ -35,6 +35,11 @@ export async function PATCH(request: NextRequest) {
     const index = data.work.findIndex((row) => row.id === id && isAssigned(row, employee));
     if (index < 0) return NextResponse.json({ error: "This job is not assigned to your account." }, { status: 403 });
     const work = [...data.work];
+    if (status === "Completed") {
+      const hasBefore = (() => { try { return JSON.parse(String(work[index].beforePhotos || "[]")).length > 0; } catch { return false; } })();
+      const hasAfter = (() => { try { return JSON.parse(String(work[index].afterPhotos || "[]")).length > 0; } catch { return false; } })();
+      if (!hasBefore || !hasAfter) return NextResponse.json({ error: "Upload at least one before and one after photo before completing this job." }, { status: 400 });
+    }
     work[index] = { ...work[index], status, employeeUpdatedAt: new Date().toISOString(), employeeUpdatedBy: employee };
     const saved = await writeDashboardData({ ...data, work });
     return NextResponse.json({ ok: true, job: saved.work.find((row) => row.id === id) });
