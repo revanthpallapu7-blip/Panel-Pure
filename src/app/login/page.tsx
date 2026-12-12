@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LockKeyhole, ArrowRight, SunMedium } from "lucide-react";
+import { LockKeyhole, ArrowRight } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -35,8 +35,7 @@ export default function LoginPage() {
       <div className="login-art">
         <div className="login-art-inner">
           <div className="brand-lockup brand-lockup-light">
-            <div className="brand-placeholder"><SunMedium size={25} /></div>
-            <div><strong>PANEL PURE</strong><span>SOLAR CARE & MAINTENANCE</span></div>
+            <img className="login-brand-logo" src="/panel-pure-logo.webp" alt="Panel Pure" />
           </div>
           <div className="login-message">
             <span className="eyebrow eyebrow-light">OPERATIONS, IN CONTROL</span>

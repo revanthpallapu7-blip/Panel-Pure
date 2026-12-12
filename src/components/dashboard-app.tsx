@@ -316,8 +316,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
       {mobileOpen ? <button className="sidebar-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} /> : null}
       <aside className={"sidebar " + (mobileOpen ? "sidebar-open" : "")}>
         <div className="sidebar-brand">
-          <div className="brand-mark"><SunMedium size={24} strokeWidth={1.8} /></div>
-          <div className="brand-words"><b>PANEL PURE</b><span>OPERATIONS HUB</span></div>
+          <div className="sidebar-logo"><img src="/panel-pure-logo.webp" alt="Panel Pure" /></div>
           <button className="icon-button sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18} /></button>
         </div>
         <div className="workspace-switcher"><div className="workspace-avatar">PP</div><div><b>Panel Pure</b><span>Hyderabad workspace</span></div><ChevronDown size={15} /></div>
@@ -560,7 +559,7 @@ function SettingsPanel({ data, onSave }: { data: AppData; onSave: (settings: App
         <div className="settings-save"><button className="primary-button" type="submit"><Check size={16} /> Save settings</button></div>
       </form>
     </div>
-    <aside className="settings-aside"><div className="module-card settings-info"><div className="settings-heading-icon"><ShieldCheck size={20} /></div><h3>Workspace security</h3><p>Dashboard records are saved to private Vercel Blob storage. Access is protected by an administrator session.</p><div className="security-line"><span className="security-dot" /> Private storage configured</div><div className="security-line"><span className="security-dot" /> Protected sign-in</div></div><div className="module-card settings-info"><div className="settings-heading-icon"><SunMedium size={20} /></div><h3>Brand identity</h3><p>The current mark is a temporary placeholder. The final Panel Pure logo can be added later without changing your records.</p><span className="placeholder-note">LOGO PLACEHOLDER</span></div></aside>
+    <aside className="settings-aside"><div className="module-card settings-info"><div className="settings-heading-icon"><ShieldCheck size={20} /></div><h3>Workspace security</h3><p>Dashboard records are saved to private Vercel Blob storage. Access is protected by an administrator session.</p><div className="security-line"><span className="security-dot" /> Private storage configured</div><div className="security-line"><span className="security-dot" /> Protected sign-in</div></div><div className="module-card settings-info"><div className="settings-heading-icon"><SunMedium size={20} /></div><h3>Brand identity</h3><p>The official Panel Pure logo is installed across the dashboard and sign-in screen.</p><span className="placeholder-note">OFFICIAL LOGO INSTALLED</span></div></aside>
   </div>;
 }
 
