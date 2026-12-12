@@ -195,7 +195,9 @@ const shortDate = (value: unknown) => {
 };
 
 function statusClass(value: unknown) {
-  const text = String(value || "").toLowerCase();
+  const text = String(value || "").trim().toLowerCase();
+  // Check inactive before active: "inactive" contains the word "active".
+  if (text === "inactive") return "status status-bad";
   if (/complete|won|paid|active|accepted|visited/.test(text)) return "status status-good";
   if (/cancel|lost|overdue|blocked|urgent|reject/.test(text)) return "status status-bad";
   if (/progress|negotiat|discussion|pending|planned|sent|renewal/.test(text)) return "status status-warn";
