@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import PwaRegister from "@/components/pwa-register";
 import "./globals.css";
+import "./mobile-app.css";
 
 export const metadata: Metadata = {
   title: "Panel Pure | Operations Dashboard",
