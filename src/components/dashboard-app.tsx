@@ -159,7 +159,7 @@ const fields: Record<CollectionKey, Field[]> = {
 const displayFields: Record<CollectionKey, string[]> = {
   leads: ["name", "phone", "site", "capacity", "status", "nextFollowup"],
   clients: ["name", "contact", "phone", "site", "capacity", "status"],
-  work: ["client", "site", "date", "time", "assigned", "panels", "status"],
+  work: ["client", "site", "date", "time", "assigned", "panels", "status", "beforePhotos", "afterPhotos"],
   inspections: ["client", "site", "location", "date", "capacity", "panels", "status"],
   quotations: ["client", "site", "date", "amount", "frequency", "status", "followup"],
   contracts: ["client", "site", "start", "end", "value", "status"],
@@ -168,9 +168,9 @@ const displayFields: Record<CollectionKey, string[]> = {
   tasks: ["title", "assigned", "due", "priority", "status"]
 };
 
-const labelFor: Record<string, string> = Object.fromEntries(
+const labelFor: Record<string, string> = { ...Object.fromEntries(
   Object.values(fields).flat().map((field) => [field.key, field.label])
-);
+), beforePhotos: "Before photos", afterPhotos: "After photos" };
 
 const today = () => new Date().toISOString().slice(0, 10);
 const money = (value: unknown) => "₹" + (Number(value || 0)).toLocaleString("en-IN", { maximumFractionDigits: 0 });
@@ -188,7 +188,7 @@ function statusClass(value: unknown) {
   return "status";
 }
 
-function makeId() {
+function PhotoProofLinks({ value }: { value: unknown }) {\n  let paths: string[] = [];\n  try { const parsed = JSON.parse(String(value || "[]")); if (Array.isArray(parsed)) paths = parsed.filter((item) => typeof item === "string"); } catch { /* legacy row without photo proof */ }\n  if (!paths.length) return <span className="proof-empty">—</span>;\n  return <a className="proof-link" href={"/api/staff/photo?pathname=" + encodeURIComponent(paths[0])} target="_blank" rel="noreferrer">{paths.length} · View</a>;\n}\n\nfunction makeId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
 }
 
@@ -438,7 +438,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
                   <table><thead><tr>{displayFields.work.map((key) => <th key={key}>{labelFor[key] || key}</th>)}<th /></tr></thead>
                     <tbody>
                       {(jobView === "history" ? completedJobs : upcomingJobs).map((row) => <tr key={row.id} onClick={() => openEdit("work", row)} className="clickable-row">
-                        {displayFields.work.map((key) => <td key={key}>{key === "status" ? <span className={statusClass(row[key])}>{String(row[key] || "Scheduled")}</span> : key === "date" ? shortDate(row[key]) : key === "panels" ? row[key] ? Number(row[key]).toLocaleString("en-IN") : "—" : row[key] || "—"}</td>)}
+                        {displayFields.work.map((key) => <td key={key}>{key === "status" ? <span className={statusClass(row[key])}>{String(row[key] || "Scheduled")}</span> : key === "date" ? shortDate(row[key]) : key === "panels" ? row[key] ? Number(row[key]).toLocaleString("en-IN") : "—" : key === "beforePhotos" || key === "afterPhotos" ? <PhotoProofLinks value={row[key]} /> : row[key] || "—"}</td>)}
                         <td><button className="icon-button" onClick={(event) => { event.stopPropagation(); openEdit("work", row); }}><MoreHorizontal size={17} /></button></td>
                       </tr>)}
                     </tbody>
