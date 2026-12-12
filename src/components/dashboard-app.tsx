@@ -1,0 +1,585 @@
+"use client";
+
+import {
+  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Banknote, BarChart3,
+  CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight,
+  CircleHelp, ClipboardCheck, Clock3, FileText, Filter, FolderKanban, Gauge,
+  HandCoins, LayoutDashboard, ListChecks, LogOut, Menu, MoreHorizontal,
+  Plus, Search, Settings, ShieldCheck, SunMedium, Users, Wallet, Wrench,
+  X, Download, MapPin, Phone, Mail, PanelTop, Building2, CalendarClock,
+  ClipboardList, TrendingUp, UserRound, CircleDollarSign, BriefcaseBusiness
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import type { AppData, CollectionKey, DataRow } from "@/lib/types";
+
+type ModuleKey =
+  | "overview" | "leads" | "clients" | "work" | "inspections"
+  | "quotations" | "contracts" | "operations" | "finance" | "tasks"
+  | "reports" | "settings";
+
+type Field = {
+  key: string;
+  label: string;
+  type?: "text" | "number" | "date" | "time" | "textarea" | "select";
+  placeholder?: string;
+  options?: string[];
+  required?: boolean;
+};
+
+const navGroups: { title: string; items: { key: ModuleKey; label: string; icon: typeof LayoutDashboard }[] }[] = [
+  { title: "WORKSPACE", items: [
+    { key: "overview", label: "Overview", icon: LayoutDashboard },
+    { key: "leads", label: "Leads", icon: TrendingUp },
+    { key: "clients", label: "Clients", icon: Users },
+    { key: "work", label: "Work scheduled", icon: CalendarClock },
+    { key: "inspections", label: "Inspections", icon: ClipboardCheck }
+  ]},
+  { title: "MANAGEMENT", items: [
+    { key: "quotations", label: "Quotation tracker", icon: FileText },
+    { key: "contracts", label: "Contracts", icon: BriefcaseBusiness },
+    { key: "operations", label: "Operations", icon: Wrench },
+    { key: "tasks", label: "Tasks", icon: ListChecks }
+  ]},
+  { title: "INSIGHTS", items: [
+    { key: "finance", label: "Finance", icon: Wallet },
+    { key: "reports", label: "Reports", icon: BarChart3 }
+  ]}
+];
+
+const moduleInfo: Record<ModuleKey, { title: string; description: string; collection?: CollectionKey; action?: string }> = {
+  overview: { title: "Overview", description: "Your operations at a glance." },
+  leads: { title: "Leads", description: "Track prospects from first contact to conversion.", collection: "leads", action: "Add lead" },
+  clients: { title: "Clients", description: "Keep your customer and site records in one place.", collection: "clients", action: "Add client" },
+  work: { title: "Work scheduled", description: "Plan site visits, assign crews and track cleaning jobs.", collection: "work", action: "Schedule work" },
+  inspections: { title: "Inspections", description: "Record site assessments and survey findings.", collection: "inspections", action: "Add inspection" },
+  quotations: { title: "Quotation tracker", description: "Follow up on quotations and negotiation stages.", collection: "quotations", action: "Add quotation record" },
+  contracts: { title: "Contracts", description: "Monitor active service agreements and renewals.", collection: "contracts", action: "Add contract" },
+  operations: { title: "Operations", description: "Track field execution, teams and service delivery.", collection: "operations", action: "Add operation" },
+  finance: { title: "Finance", description: "Monitor invoices, collections and operating expenses.", collection: "finance", action: "Add finance entry" },
+  tasks: { title: "Tasks", description: "Keep follow-ups and internal actions moving.", collection: "tasks", action: "Add task" },
+  reports: { title: "Reports", description: "Review performance and export your business records." },
+  settings: { title: "Settings", description: "Manage your company profile and field team." }
+};
+
+const fields: Record<CollectionKey, Field[]> = {
+  leads: [
+    { key: "name", label: "Contact / company", required: true, placeholder: "Company or contact name" },
+    { key: "phone", label: "Phone", placeholder: "+91 ..." },
+    { key: "email", label: "Email", placeholder: "name@company.com" },
+    { key: "site", label: "Site / location", placeholder: "Industrial site, area" },
+    { key: "capacity", label: "Plant capacity (kW)", type: "number" },
+    { key: "source", label: "Lead source", placeholder: "Google Maps, referral..." },
+    { key: "status", label: "Status", type: "select", options: ["New", "Contacted", "Site visit planned", "Quotation sent", "Negotiation", "Won", "Lost"] },
+    { key: "nextFollowup", label: "Next follow-up", type: "date" },
+    { key: "notes", label: "Notes", type: "textarea" }
+  ],
+  clients: [
+    { key: "name", label: "Client / company", required: true },
+    { key: "contact", label: "Contact person" },
+    { key: "phone", label: "Phone" },
+    { key: "email", label: "Email" },
+    { key: "site", label: "Site name" },
+    { key: "address", label: "Site address", type: "textarea" },
+    { key: "capacity", label: "Plant capacity (kW)", type: "number" },
+    { key: "panels", label: "Panel count", type: "number" },
+    { key: "status", label: "Relationship", type: "select", options: ["Active", "Prospect", "Inactive"] },
+    { key: "notes", label: "Notes", type: "textarea" }
+  ],
+  work: [
+    { key: "client", label: "Client", required: true, placeholder: "Client / company name" },
+    { key: "site", label: "Site name", required: true },
+    { key: "address", label: "Site address", type: "textarea" },
+    { key: "date", label: "Work date", type: "date", required: true },
+    { key: "time", label: "Start time", type: "time" },
+    { key: "assigned", label: "Assigned workers", placeholder: "Worker 1, Worker 2" },
+    { key: "panels", label: "Panel count", type: "number" },
+    { key: "status", label: "Job status", type: "select", options: ["Scheduled", "In Progress", "Completed", "Cancelled"] },
+    { key: "notes", label: "Job notes", type: "textarea", placeholder: "Access, water availability, safety notes..." }
+  ],
+  inspections: [
+    { key: "client", label: "Client / prospect", required: true },
+    { key: "site", label: "Site name" },
+    { key: "date", label: "Inspection date", type: "date" },
+    { key: "capacity", label: "Plant capacity (kW)", type: "number" },
+    { key: "panels", label: "Panel count", type: "number" },
+    { key: "water", label: "Water availability", type: "select", options: ["Available", "Not available", "To be checked"] },
+    { key: "status", label: "Status", type: "select", options: ["Planned", "Visited", "Report pending", "Completed"] },
+    { key: "findings", label: "Findings / requirements", type: "textarea" }
+  ],
+  quotations: [
+    { key: "client", label: "Client", required: true },
+    { key: "site", label: "Site" },
+    { key: "date", label: "Quotation date", type: "date" },
+    { key: "amount", label: "Quoted amount (₹)", type: "number" },
+    { key: "frequency", label: "Service frequency", placeholder: "Monthly, once in 2 months..." },
+    { key: "status", label: "Status", type: "select", options: ["Draft", "Sent", "Discussion", "Negotiation", "Accepted", "Rejected", "Closed lost"] },
+    { key: "followup", label: "Next follow-up", type: "date" },
+    { key: "notes", label: "Notes", type: "textarea" }
+  ],
+  contracts: [
+    { key: "client", label: "Client", required: true },
+    { key: "site", label: "Site" },
+    { key: "start", label: "Start date", type: "date" },
+    { key: "end", label: "Renewal / end date", type: "date" },
+    { key: "value", label: "Contract value (₹)", type: "number" },
+    { key: "frequency", label: "Service frequency" },
+    { key: "status", label: "Status", type: "select", options: ["Active", "Renewal due", "Completed", "On hold", "Cancelled"] },
+    { key: "notes", label: "Notes", type: "textarea" }
+  ],
+  operations: [
+    { key: "job", label: "Job / activity", required: true },
+    { key: "client", label: "Client / site" },
+    { key: "date", label: "Date", type: "date" },
+    { key: "assigned", label: "Assigned team" },
+    { key: "status", label: "Status", type: "select", options: ["Planned", "In Progress", "Completed", "Blocked"] },
+    { key: "cost", label: "Cost (₹)", type: "number" },
+    { key: "notes", label: "Notes", type: "textarea" }
+  ],
+  finance: [
+    { key: "title", label: "Entry title", required: true },
+    { key: "client", label: "Client / vendor" },
+    { key: "date", label: "Date", type: "date" },
+    { key: "type", label: "Entry type", type: "select", options: ["Income", "Expense", "Invoice", "Collection"] },
+    { key: "amount", label: "Amount (₹)", type: "number" },
+    { key: "status", label: "Status", type: "select", options: ["Pending", "Paid", "Overdue", "Part paid"] },
+    { key: "notes", label: "Notes", type: "textarea" }
+  ],
+  tasks: [
+    { key: "title", label: "Task", required: true },
+    { key: "assigned", label: "Assigned to" },
+    { key: "due", label: "Due date", type: "date" },
+    { key: "priority", label: "Priority", type: "select", options: ["Low", "Medium", "High", "Urgent"] },
+    { key: "status", label: "Status", type: "select", options: ["To do", "In Progress", "Completed", "Blocked"] },
+    { key: "notes", label: "Notes", type: "textarea" }
+  ]
+};
+
+const displayFields: Record<CollectionKey, string[]> = {
+  leads: ["name", "phone", "site", "capacity", "status", "nextFollowup"],
+  clients: ["name", "contact", "phone", "site", "capacity", "status"],
+  work: ["client", "site", "date", "time", "assigned", "panels", "status"],
+  inspections: ["client", "site", "date", "capacity", "panels", "status"],
+  quotations: ["client", "site", "date", "amount", "frequency", "status", "followup"],
+  contracts: ["client", "site", "start", "end", "value", "status"],
+  operations: ["job", "client", "date", "assigned", "status", "cost"],
+  finance: ["title", "client", "date", "type", "amount", "status"],
+  tasks: ["title", "assigned", "due", "priority", "status"]
+};
+
+const labelFor: Record<string, string> = Object.fromEntries(
+  Object.values(fields).flat().map((field) => [field.key, field.label])
+);
+
+const today = () => new Date().toISOString().slice(0, 10);
+const money = (value: unknown) => "₹" + (Number(value || 0)).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+const shortDate = (value: unknown) => {
+  if (!value) return "—";
+  const date = new Date(String(value) + (String(value).length === 10 ? "T00:00:00" : ""));
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+};
+
+function statusClass(value: unknown) {
+  const text = String(value || "").toLowerCase();
+  if (/complete|won|paid|active|accepted|visited/.test(text)) return "status status-good";
+  if (/cancel|lost|overdue|blocked|urgent|reject/.test(text)) return "status status-bad";
+  if (/progress|negotiat|discussion|pending|planned|sent|renewal/.test(text)) return "status status-warn";
+  return "status";
+}
+
+function makeId() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
+}
+
+export default function DashboardApp({ initialData }: { initialData: AppData }) {
+  const [data, setData] = useState<AppData>(initialData);
+  const [active, setActive] = useState<ModuleKey>("overview");
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [modal, setModal] = useState<{ collection: CollectionKey; row?: DataRow } | null>(null);
+  const [query, setQuery] = useState("");
+  const [jobView, setJobView] = useState<"upcoming" | "calendar" | "history">("upcoming");
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [selectedDay, setSelectedDay] = useState(today());
+  const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
+  const [saveTime, setSaveTime] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+
+  useEffect(() => {
+    if (!dirty) return;
+    const snapshot = data;
+    const timer = window.setTimeout(() => {
+      setSaveState("saving");
+      saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
+        const response = await fetch("/api/data", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: snapshot })
+        });
+        if (!response.ok) {
+          const result = await response.json().catch(() => ({}));
+          throw new Error(result.error || "Save failed");
+        }
+        setSaveTime(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }));
+        setSaveState("saved");
+      }).catch(() => setSaveState("error"));
+    }, 550);
+    return () => window.clearTimeout(timer);
+  }, [data, dirty]);
+
+  const updateData = (updater: (current: AppData) => AppData) => {
+    setData((current) => updater(current));
+    setDirty(true);
+  };
+
+  const changeModule = (key: ModuleKey) => {
+    setActive(key);
+    setQuery("");
+    setMobileOpen(false);
+  };
+
+  const openAdd = (collection: CollectionKey) => setModal({ collection });
+  const openEdit = (collection: CollectionKey, row: DataRow) => setModal({ collection, row });
+
+  const deleteRow = (collection: CollectionKey, id: string) => {
+    if (!window.confirm("Delete this record? This cannot be undone.")) return;
+    updateData((current) => ({ ...current, [collection]: current[collection].filter((row) => row.id !== id) }));
+  };
+
+  const saveRow = (record: DataRow) => {
+    if (!modal) return;
+    const key = modal.collection;
+    updateData((current) => {
+      const rows = current[key];
+      const index = rows.findIndex((row) => row.id === record.id);
+      const next = [...rows];
+      if (index >= 0) next[index] = record;
+      else next.unshift(record);
+      return { ...current, [key]: next };
+    });
+    setModal(null);
+  };
+
+  const allNav = navGroups.flatMap((group) => group.items);
+  const activeInfo = moduleInfo[active];
+  const collection = activeInfo.collection;
+  const activeRows = collection ? data[collection] : [];
+  const filteredRows = useMemo(() => {
+    if (!collection) return [];
+    const term = query.trim().toLowerCase();
+    if (!term) return activeRows;
+    return activeRows.filter((row) => Object.values(row).some((value) => String(value).toLowerCase().includes(term)));
+  }, [activeRows, collection, query]);
+
+  const scheduled = data.work.filter((row) => row.status !== "Cancelled");
+  const upcomingJobs = scheduled.filter((row) => String(row.date || "") >= today() && row.status !== "Completed")
+    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+  const completedJobs = data.work.filter((row) => row.status === "Completed");
+  const activeLeads = data.leads.filter((row) => !["Won", "Lost"].includes(String(row.status)));
+  const activeContracts = data.contracts.filter((row) => row.status === "Active");
+  const income = data.finance.filter((row) => ["Income", "Collection"].includes(String(row.type)) && row.status === "Paid").reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const expenses = data.finance.filter((row) => row.type === "Expense" && row.status === "Paid").reduce((sum, row) => sum + Number(row.amount || 0), 0);
+
+  function exportCSV(key: CollectionKey) {
+    const rows = data[key];
+    const cols = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+    const quote = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    const csv = [cols.map(quote).join(","), ...rows.map((row) => cols.map((col) => quote(row[col])).join(","))].join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "panel-pure-" + key + ".csv";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.href = "/login";
+  }
+
+  const monthDate = new Date();
+  monthDate.setDate(1);
+  monthDate.setMonth(monthDate.getMonth() + monthOffset);
+  const year = monthDate.getFullYear();
+  const month = monthDate.getMonth();
+  const firstWeekday = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const calendarCells = Array.from({ length: Math.ceil((firstWeekday + daysInMonth) / 7) * 7 }, (_, index) => {
+    const day = index - firstWeekday + 1;
+    return day > 0 && day <= daysInMonth ? day : null;
+  });
+  const monthName = monthDate.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  const jobsForDay = (day: number) => data.work.filter((row) => row.date === [year, String(month + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-") && row.status !== "Cancelled");
+
+  return (
+    <div className="app-shell">
+      {mobileOpen ? <button className="sidebar-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} /> : null}
+      <aside className={"sidebar " + (mobileOpen ? "sidebar-open" : "")}>
+        <div className="sidebar-brand">
+          <div className="brand-mark"><SunMedium size={24} strokeWidth={1.8} /></div>
+          <div className="brand-words"><b>PANEL PURE</b><span>OPERATIONS HUB</span></div>
+          <button className="icon-button sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18} /></button>
+        </div>
+        <div className="workspace-switcher"><div className="workspace-avatar">PP</div><div><b>Panel Pure</b><span>Hyderabad workspace</span></div><ChevronDown size={15} /></div>
+        <nav className="side-nav">
+          {navGroups.map((group) => (
+            <div className="nav-group" key={group.title}>
+              <p className="nav-section-label">{group.title}</p>
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                return <button key={item.key} className={"nav-item " + (active === item.key ? "nav-item-active" : "")} onClick={() => changeModule(item.key)}>
+                  <Icon size={17} strokeWidth={1.8} /><span>{item.label}</span>
+                  {item.key === "work" && upcomingJobs.length > 0 ? <small>{upcomingJobs.length}</small> : null}
+                </button>;
+              })}
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <button className={"nav-item " + (active === "settings" ? "nav-item-active" : "")} onClick={() => changeModule("settings")}><Settings size={17} /><span>Settings</span></button>
+          <div className="sidebar-user"><div className="user-avatar">R</div><div className="user-details"><b>Administrator</b><span>Panel Pure</span></div><button className="icon-button" aria-label="Sign out" onClick={logout}><LogOut size={16} /></button></div>
+        </div>
+      </aside>
+
+      <main className="main-area">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button className="icon-button mobile-menu-button" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={21} /></button>
+            <div className="breadcrumb"><span>Panel Pure</span><ChevronRight size={14} /><b>{activeInfo.title}</b></div>
+          </div>
+          <div className="topbar-right">
+            <div className={"save-indicator save-" + saveState}><span className="save-dot" />{saveState === "saving" ? "Saving changes" : saveState === "error" ? "Save issue" : "All changes saved"}{saveTime && saveState === "saved" ? <span className="save-time">· {saveTime}</span> : null}</div>
+            <div className="topbar-date">{new Date().toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" })}</div>
+            <div className="topbar-avatar">PP</div>
+          </div>
+        </header>
+
+        <div className="page-content">
+          <div className="page-heading">
+            <div><div className="eyebrow">{active === "overview" ? "PANEL PURE · BUSINESS OVERVIEW" : "PANEL PURE · WORKSPACE"}</div><h1>{activeInfo.title}</h1><p>{activeInfo.description}</p></div>
+            <div className="heading-actions">
+              {collection ? <button className="secondary-button" onClick={() => exportCSV(collection)}><Download size={16} /> Export</button> : null}
+              {active === "work" ? <button className="primary-button" onClick={() => openAdd("work")}><Plus size={17} /> Schedule work</button> : null}
+              {activeInfo.action && active !== "work" ? <button className="primary-button" onClick={() => collection && openAdd(collection)}><Plus size={17} /> {activeInfo.action}</button> : null}
+            </div>
+          </div>
+
+          {active === "overview" ? (
+            <Overview
+              leads={activeLeads.length}
+              clients={data.clients.length}
+              jobs={upcomingJobs.length}
+              completed={completedJobs.length}
+              contracts={activeContracts.length}
+              income={income}
+              expenses={expenses}
+              jobsList={upcomingJobs.slice(0, 5)}
+              leadsList={data.leads.slice(0, 4)}
+              onWork={() => changeModule("work")}
+              onLeads={() => changeModule("leads")}
+              onAddWork={() => openAdd("work")}
+            />
+          ) : null}
+
+          {active === "work" ? (
+            <section className="module-card work-card">
+              <div className="work-tabs">
+                <div className="segmented-tabs">
+                  <button className={jobView === "upcoming" ? "tab-active" : ""} onClick={() => setJobView("upcoming")}>Upcoming <span>{upcomingJobs.length}</span></button>
+                  <button className={jobView === "calendar" ? "tab-active" : ""} onClick={() => setJobView("calendar")}>Calendar</button>
+                  <button className={jobView === "history" ? "tab-active" : ""} onClick={() => setJobView("history")}>Completed history <span>{completedJobs.length}</span></button>
+                </div>
+                <button className="secondary-button" onClick={() => openAdd("work")}><Plus size={16} /> New job</button>
+              </div>
+              {jobView === "calendar" ? (
+                <div className="calendar-layout">
+                  <div className="calendar-main">
+                    <div className="calendar-heading"><div><h3>{monthName}</h3><p>Planned cleaning and site visits</p></div><div className="calendar-arrows"><button className="icon-button" onClick={() => setMonthOffset((n) => n - 1)}><ChevronLeft size={17} /></button><button className="icon-button" onClick={() => setMonthOffset((n) => n + 1)}><ChevronRight size={17} /></button></div></div>
+                    <div className="calendar-grid">
+                      {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <div className="calendar-weekday" key={day}>{day}</div>)}
+                      {calendarCells.map((day, index) => {
+                        const dateKey = day ? [year, String(month + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-") : "";
+                        const count = day ? jobsForDay(day).length : 0;
+                        return <button key={index} disabled={!day} onClick={() => day && setSelectedDay(dateKey)} className={"calendar-day " + (dateKey === selectedDay ? "calendar-day-selected" : "") + (dateKey === today() ? " calendar-day-today" : "")}>
+                          <span>{day || ""}</span>{count ? <i>{count} job{count > 1 ? "s" : ""}</i> : null}
+                        </button>;
+                      })}
+                    </div>
+                  </div>
+                  <div className="calendar-side"><span className="eyebrow">SELECTED DAY</span><h3>{shortDate(selectedDay)}</h3>{data.work.filter((row) => row.date === selectedDay && row.status !== "Cancelled").length ? data.work.filter((row) => row.date === selectedDay && row.status !== "Cancelled").map((row) => <JobMini key={row.id} row={row} onClick={() => openEdit("work", row)} />) : <EmptyState title="No jobs on this day" detail="Pick another date or schedule a new job." />}</div>
+                </div>
+              ) : (
+                <div className="table-wrap">
+                  <table><thead><tr>{displayFields.work.map((key) => <th key={key}>{labelFor[key] || key}</th>)}<th /></tr></thead>
+                    <tbody>
+                      {(jobView === "history" ? completedJobs : upcomingJobs).map((row) => <tr key={row.id} onClick={() => openEdit("work", row)} className="clickable-row">
+                        {displayFields.work.map((key) => <td key={key}>{key === "status" ? <span className={statusClass(row[key])}>{String(row[key] || "Scheduled")}</span> : key === "date" ? shortDate(row[key]) : key === "panels" ? row[key] ? Number(row[key]).toLocaleString("en-IN") : "—" : row[key] || "—"}</td>)}
+                        <td><button className="icon-button" onClick={(event) => { event.stopPropagation(); openEdit("work", row); }}><MoreHorizontal size={17} /></button></td>
+                      </tr>)}
+                    </tbody>
+                  </table>
+                  {(jobView === "history" ? completedJobs : upcomingJobs).length === 0 ? <EmptyState title={jobView === "history" ? "No completed work yet" : "No upcoming work"} detail="Schedule the next cleaning visit to keep your operations organised." action="Schedule work" onAction={() => openAdd("work")} /> : null}
+                </div>
+              )}
+            </section>
+          ) : null}
+
+          {collection && active !== "work" ? (
+            <section className="module-card">
+              <div className="table-toolbar">
+                <div className="table-count"><b>{filteredRows.length}</b> records <span>·</span> {activeInfo.title}</div>
+                <div className="table-tools"><div className="table-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records..." /></div><button className="icon-button filter-button" title="Clear search" onClick={() => setQuery("")}><Filter size={16} /></button></div>
+              </div>
+              <div className="table-wrap">
+                <table><thead><tr>{displayFields[collection].map((key) => <th key={key}>{labelFor[key] || key}</th>)}<th>Actions</th></tr></thead>
+                  <tbody>
+                    {filteredRows.map((row) => <tr key={row.id}>
+                      {displayFields[collection].map((key) => <td key={key}>{key === "status" || key === "priority" ? <span className={statusClass(row[key])}>{String(row[key] || "—")}</span> : ["date", "due", "start", "end", "nextFollowup", "followup"].includes(key) ? shortDate(row[key]) : ["amount", "value", "cost"].includes(key) && row[key] !== undefined ? money(row[key]) : row[key] === undefined || row[key] === "" ? "—" : String(row[key])}</td>)}
+                      <td><div className="row-actions"><button className="icon-button" aria-label="Edit record" onClick={() => openEdit(collection, row)}><MoreHorizontal size={17} /></button><button className="icon-button delete-icon" aria-label="Delete record" onClick={() => deleteRow(collection, row.id)}><X size={16} /></button></div></td>
+                    </tr>)}
+                  </tbody>
+                </table>
+                {filteredRows.length === 0 ? <EmptyState title={query ? "No matching records" : "Nothing here yet"} detail={query ? "Try a different search term." : "Add your first record to start keeping this workspace up to date."} action={activeInfo.action} onAction={() => collection && openAdd(collection)} /> : null}
+              </div>
+              <div className="table-footer"><span>Showing {filteredRows.length} of {activeRows.length} records</span><span>Data is saved automatically</span></div>
+            </section>
+          ) : null}
+
+          {active === "reports" ? (
+            <Reports data={data} onExport={exportCSV} />
+          ) : null}
+
+          {active === "settings" ? (
+            <SettingsPanel data={data} onSave={(settings) => updateData((current) => ({ ...current, settings }))} />
+          ) : null}
+        </div>
+        <footer className="app-footer"><span>© {new Date().getFullYear()} Panel Pure · Solar care & maintenance</span><span><ShieldCheck size={13} /> Secure operations workspace</span></footer>
+      </main>
+      {modal ? <RecordModal collection={modal.collection} row={modal.row} onClose={() => setModal(null)} onSave={saveRow} /> : null}
+    </div>
+  );
+}
+
+function Overview({
+  leads, clients, jobs, completed, contracts, income, expenses, jobsList, leadsList,
+  onWork, onLeads, onAddWork
+}: {
+  leads: number; clients: number; jobs: number; completed: number; contracts: number; income: number; expenses: number;
+  jobsList: DataRow[]; leadsList: DataRow[];
+  onWork: () => void; onLeads: () => void; onAddWork: () => void;
+}) {
+  const metrics = [
+    { label: "Active leads", value: leads, note: "Open opportunities", icon: TrendingUp, tone: "metric-green", trend: "leads" },
+    { label: "Total clients", value: clients, note: "Customer records", icon: Users, tone: "metric-blue", trend: "clients" },
+    { label: "Upcoming jobs", value: jobs, note: "Scheduled field work", icon: CalendarDays, tone: "metric-gold", trend: "work" },
+    { label: "Completed jobs", value: completed, note: "Recorded cleanings", icon: CheckCircle2, tone: "metric-purple", trend: "completed" }
+  ];
+  return (
+    <div className="overview-content">
+      <div className="welcome-strip"><div><span className="eyebrow">YOUR BUSINESS, AT A GLANCE</span><h2>Good work starts with a clear plan.</h2><p>Keep your sites, people and service commitments moving forward.</p></div><button className="welcome-action" onClick={onAddWork}><Plus size={17} /> Plan a cleaning visit</button><div className="welcome-decoration"><SunMedium size={110} strokeWidth={0.7} /></div></div>
+      <div className="metrics-grid">{metrics.map((metric) => { const Icon = metric.icon; return <div className="metric-card" key={metric.label}><div className="metric-top"><span>{metric.label}</span><div className={"metric-icon " + metric.tone}><Icon size={18} /></div></div><div className="metric-value">{metric.value}</div><div className="metric-note">{metric.note}</div></div>; })}</div>
+      <div className="overview-grid">
+        <section className="module-card overview-jobs">
+          <div className="card-heading"><div><h3>Upcoming work</h3><p>Next scheduled site visits</p></div><button className="text-button" onClick={onWork}>View schedule <ArrowRight size={15} /></button></div>
+          {jobsList.length ? <div className="job-list">{jobsList.map((row) => <JobMini key={row.id} row={row} />)}</div> : <EmptyState title="Your schedule is clear" detail="Add upcoming site visits and cleaning jobs here." action="Schedule work" onAction={onAddWork} />}
+        </section>
+        <section className="module-card overview-leads">
+          <div className="card-heading"><div><h3>Recent leads</h3><p>Latest opportunities added</p></div><button className="text-button" onClick={onLeads}>View leads <ArrowRight size={15} /></button></div>
+          {leadsList.length ? <div className="lead-list">{leadsList.map((row) => <div className="lead-item" key={row.id}><div className="lead-avatar">{String(row.name || "L").slice(0,1).toUpperCase()}</div><div className="lead-info"><b>{row.name || "Unnamed lead"}</b><span>{row.site || row.phone || "No site details"}</span></div><span className={statusClass(row.status)}>{row.status || "New"}</span></div>)}</div> : <EmptyState title="No leads added" detail="Keep track of interested businesses and follow-ups." action="Add lead" onAction={onLeads} />}
+        </section>
+      </div>
+      <div className="bottom-metrics">
+        <div className="bottom-metric"><div className="bottom-metric-icon"><BriefcaseBusiness size={18} /></div><div><span>Active contracts</span><b>{contracts}</b></div></div>
+        <div className="bottom-metric"><div className="bottom-metric-icon bottom-income"><ArrowUpRight size={18} /></div><div><span>Collected income</span><b>{money(income)}</b></div></div>
+        <div className="bottom-metric"><div className="bottom-metric-icon bottom-expense"><ArrowDownRight size={18} /></div><div><span>Paid expenses</span><b>{money(expenses)}</b></div></div>
+      </div>
+      <div className="overview-footnote"><CircleHelp size={15} /> KPIs reflect records entered in this dashboard. No sample business figures are included.</div>
+    </div>
+  );
+}
+
+function JobMini({ row, onClick }: { row: DataRow; onClick?: () => void }) {
+  return <button type="button" className="job-mini" onClick={onClick}>
+    <div className="job-date-block"><b>{row.date ? new Date(String(row.date) + "T00:00:00").getDate() : "—"}</b><span>{row.date ? new Date(String(row.date) + "T00:00:00").toLocaleDateString("en-IN", { month: "short" }) : "DATE"}</span></div>
+    <div className="job-mini-info"><b>{row.client || "Client not set"}</b><span><MapPin size={12} /> {row.site || "Site to be confirmed"} {row.time ? "· " + row.time : ""}</span><small>{row.assigned || "Team not assigned"}</small></div>
+    <span className={statusClass(row.status)}>{row.status || "Scheduled"}</span>
+  </button>;
+}
+
+function EmptyState({ title, detail, action, onAction }: { title: string; detail: string; action?: string; onAction?: () => void }) {
+  return <div className="empty-state"><div className="empty-icon"><FolderKanban size={22} /></div><b>{title}</b><p>{detail}</p>{action && onAction ? <button className="text-button" onClick={onAction}>{action} <ArrowRight size={14} /></button> : null}</div>;
+}
+
+function RecordModal({ collection, row, onClose, onSave }: { collection: CollectionKey; row?: DataRow; onClose: () => void; onSave: (row: DataRow) => void }) {
+  const config = fields[collection];
+  const [draft, setDraft] = useState<Record<string, string | number>>(() => {
+    const initial: Record<string, string | number> = {};
+    config.forEach((field) => { initial[field.key] = row?.[field.key] ?? (field.key === "date" || field.key === "due" || field.key === "start" || field.key === "nextFollowup" ? today() : field.key === "status" ? (field.options?.[0] || "") : ""); });
+    return initial;
+  });
+  const [saving, setSaving] = useState(false);
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    onSave({ ...(row || {}), ...draft, id: row?.id || makeId() } as DataRow);
+  }
+
+  return <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="record-modal">
+      <div className="modal-heading"><div><span className="eyebrow">{row ? "UPDATE RECORD" : "NEW RECORD"}</span><h2>{row ? "Edit " + moduleInfo[collection === "work" ? "work" : collection].title.toLowerCase().replace(/s$/, "") : moduleInfo[collection === "work" ? "work" : collection].action}</h2></div><button className="icon-button" onClick={onClose}><X size={19} /></button></div>
+      <form onSubmit={submit}>
+        <div className="form-grid">
+          {config.map((field) => <div className={"form-field " + (field.type === "textarea" ? "form-field-full" : "")} key={field.key}>
+            <label htmlFor={"field-" + field.key}>{field.label}{field.required ? " *" : ""}</label>
+            {field.type === "textarea" ? <textarea id={"field-" + field.key} value={String(draft[field.key] ?? "")} onChange={(event) => setDraft((current) => ({ ...current, [field.key]: event.target.value }))} placeholder={field.placeholder || ""} rows={3} /> :
+              field.type === "select" ? <select id={"field-" + field.key} value={String(draft[field.key] ?? "")} onChange={(event) => setDraft((current) => ({ ...current, [field.key]: event.target.value }))}>{(field.options || []).map((option) => <option key={option}>{option}</option>)}</select> :
+              <input id={"field-" + field.key} type={field.type || "text"} required={field.required} value={String(draft[field.key] ?? "")} onChange={(event) => setDraft((current) => ({ ...current, [field.key]: field.type === "number" ? event.target.value === "" ? "" : Number(event.target.value) : event.target.value }))} placeholder={field.placeholder || ""} />}
+          </div>)}
+        </div>
+        <div className="modal-footer"><button type="button" className="secondary-button" onClick={onClose}>Cancel</button><button type="submit" className="primary-button" disabled={saving}>{row ? "Save changes" : "Create record"} <ArrowRight size={16} /></button></div>
+      </form>
+    </div>
+  </div>;
+}
+
+function SettingsPanel({ data, onSave }: { data: AppData; onSave: (settings: AppData["settings"]) => void }) {
+  const [form, setForm] = useState(data.settings);
+  const [teamText, setTeamText] = useState(data.settings.teamMembers.join(", "));
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onSave({ ...form, teamMembers: teamText.split(",").map((name) => name.trim()).filter(Boolean) });
+  }
+  return <div className="settings-layout">
+    <div className="settings-main module-card"><div className="card-heading"><div><h3>Company profile</h3><p>Business information used across your workspace.</p></div><div className="settings-heading-icon"><Building2 size={19} /></div></div>
+      <form onSubmit={submit} className="settings-form">
+        <div className="form-field"><label>Company name</label><input value={form.companyName} onChange={(event) => setForm({ ...form, companyName: event.target.value })} /></div>
+        <div className="form-field"><label>Service area</label><input value={form.serviceArea} onChange={(event) => setForm({ ...form, serviceArea: event.target.value })} /></div>
+        <div className="form-field"><label>Phone number</label><input value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} /></div>
+        <div className="form-field"><label>Business email</label><input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></div>
+        <div className="form-field form-field-full"><label>Field team members</label><input value={teamText} onChange={(event) => setTeamText(event.target.value)} placeholder="Worker 1, Worker 2, ..." /><small className="field-help">Separate team member names with commas. These names can be selected when scheduling work.</small></div>
+        <div className="settings-save"><button className="primary-button" type="submit"><Check size={16} /> Save settings</button></div>
+      </form>
+    </div>
+    <aside className="settings-aside"><div className="module-card settings-info"><div className="settings-heading-icon"><ShieldCheck size={20} /></div><h3>Workspace security</h3><p>Dashboard records are saved to private Vercel Blob storage. Access is protected by an administrator session.</p><div className="security-line"><span className="security-dot" /> Private storage configured</div><div className="security-line"><span className="security-dot" /> Protected sign-in</div></div><div className="module-card settings-info"><div className="settings-heading-icon"><SunMedium size={20} /></div><h3>Brand identity</h3><p>The current mark is a temporary placeholder. The final Panel Pure logo can be added later without changing your records.</p><span className="placeholder-note">LOGO PLACEHOLDER</span></div></aside>
+  </div>;
+}
+
+function Reports({ data, onExport }: { data: AppData; onExport: (key: CollectionKey) => void }) {
+  const collections: { key: CollectionKey; title: string; detail: string }[] = [
+    { key: "leads", title: "Leads", detail: "Prospects and sales pipeline" },
+    { key: "clients", title: "Clients", detail: "Customers and solar sites" },
+    { key: "work", title: "Work scheduled", detail: "Planned and completed jobs" },
+    { key: "inspections", title: "Inspections", detail: "Site surveys and findings" },
+    { key: "quotations", title: "Quotation tracker", detail: "Quotation follow-up records" },
+    { key: "contracts", title: "Contracts", detail: "Service agreements" },
+    { key: "operations", title: "Operations", detail: "Field activity records" },
+    { key: "finance", title: "Finance", detail: "Income and expense entries" },
+    { key: "tasks", title: "Tasks", detail: "Internal action register" }
+  ];
+  return <div className="reports-layout"><div className="reports-summary-grid">
+    <div className="metric-card"><div className="metric-top"><span>Leads recorded</span><div className="metric-icon metric-green"><TrendingUp size={18} /></div></div><div className="metric-value">{data.leads.length}</div><div className="metric-note">All lead records</div></div>
+    <div className="metric-card"><div className="metric-top"><span>Work visits</span><div className="metric-icon metric-gold"><CalendarDays size={18} /></div></div><div className="metric-value">{data.work.length}</div><div className="metric-note">All scheduled jobs</div></div>
+    <div className="metric-card"><div className="metric-top"><span>Client records</span><div className="metric-icon metric-blue"><Users size={18} /></div></div><div className="metric-value">{data.clients.length}</div><div className="metric-note">All customer records</div></div>
+    <div className="metric-card"><div className="metric-top"><span>Finance entries</span><div className="metric-icon metric-purple"><Wallet size={18} /></div></div><div className="metric-value">{data.finance.length}</div><div className="metric-note">All finance entries</div></div>
+  </div><section className="module-card export-card"><div className="card-heading"><div><h3>Export business data</h3><p>Download your records as CSV files for analysis or backup.</p></div><Download size={20} /></div><div className="export-list">{collections.map((item) => <div className="export-row" key={item.key}><div className="export-icon"><FileText size={17} /></div><div className="export-label"><b>{item.title}</b><span>{item.detail}</span></div><span className="export-count">{data[item.key].length} records</span><button className="secondary-button" onClick={() => onExport(item.key)}><Download size={15} /> CSV</button></div>)}</div></section></div>;
+}
