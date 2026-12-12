@@ -574,3 +574,7 @@ tbody tr:hover { background: #fbfdfb; }
   .staff-input input { font-size:16px; }
   .staff-login-card .staff-primary { min-height:54px; font-size:15px; }
 }
+
+.proof-link { display:inline-flex; align-items:center; padding:5px 8px; border-radius:6px; color:#426d4e; background:#edf5ee; font-size:9px; font-weight:700; white-space:nowrap; }
+.proof-link:hover { background:#dfece1; }
+.proof-empty { color:#aab3ac; }
