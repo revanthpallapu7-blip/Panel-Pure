@@ -16,7 +16,11 @@ export async function GET(request: NextRequest) {
   try {
     const data = await readDashboardData();
     const jobs = data.work.filter((row) => isAssigned(row, employee));
-    return NextResponse.json({ employee, jobs });
+    const wages = data.finance.filter((row) =>
+      row.category === "Employee wage" &&
+      String(row.employee || "").trim().toLowerCase() === employee.trim().toLowerCase()
+    ).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    return NextResponse.json({ employee, jobs, wages });
   } catch {
     return NextResponse.json({ error: "Unable to load assigned jobs." }, { status: 500 });
   }
