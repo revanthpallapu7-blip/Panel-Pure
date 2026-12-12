@@ -407,7 +407,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
             <div className="heading-actions">
               {collection ? <button className="secondary-button" onClick={() => exportCSV(collection)}><Download size={16} /> Export</button> : null}
               {active === "work" ? <button className="primary-button" onClick={() => openAdd("work")}><Plus size={17} /> Schedule work</button> : null}
-              {activeInfo.action && active !== "work" ? <button className="primary-button" onClick={() => collection && openAdd(collection)}><Plus size={17} /> {activeInfo.action}</button> : null}
+              {activeInfo.action && active !== "work" ? <button className="primary-button" onClick={() => active === "coldcalls" ? openAdd("leads") : collection && openAdd(collection)}><Plus size={17} /> {activeInfo.action}</button> : null}
             </div>
           </div>
 
