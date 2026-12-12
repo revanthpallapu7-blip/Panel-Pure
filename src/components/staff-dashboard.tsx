@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, Camera, CheckCircle2, Clock3, LogOut, MapPin, RefreshCw, UploadCloud, Bell, Wallet } from "lucide-react";
+import { CalendarDays, Camera, CheckCircle2, Clock3, LogOut, MapPin, RefreshCw, UploadCloud, Bell, Wallet, Trash2 } from "lucide-react";
 import type { DataRow } from "@/lib/types";
 
 type Job = DataRow & { beforePhotos?: string; afterPhotos?: string };
@@ -92,6 +92,20 @@ export default function StaffDashboard({ employee }: { employee: string }) {
     finally { setBusy(""); }
   }
 
+  async function deleteJob(job: Job) {
+    const label = String(job.client || job.site || "this job");
+    if (!window.confirm("Delete the assigned job for " + label + "? This cannot be undone.")) return;
+    setBusy(job.id + "delete"); setMessage(""); setError("");
+    try {
+      const response = await fetch("/api/staff/jobs", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: job.id }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to delete job.");
+      setJobs((current) => current.filter((item) => item.id !== job.id));
+      setMessage("Assigned job deleted.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Delete failed."); }
+    finally { setBusy(""); }
+  }
+
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.href = "/staff/login";
@@ -143,6 +157,7 @@ export default function StaffDashboard({ employee }: { employee: string }) {
             <div className="staff-job-actions">
               {job.status !== "In Progress" && !complete ? <button className="staff-secondary" onClick={() => void updateStatus(job, "In Progress")} disabled={busy === job.id}>Mark started</button> : null}
               {!complete ? <button className="staff-primary" onClick={() => void updateStatus(job, "Completed")} disabled={busy === job.id || before.length === 0 || after.length === 0}>{busy === job.id ? "Saving…" : "Mark job completed"} <CheckCircle2 size={16} /></button> : <span className="staff-completed-note"><CheckCircle2 size={16} /> Job completed</span>}
+              <button className="staff-delete-job" onClick={() => void deleteJob(job)} disabled={busy === job.id + "delete"}><Trash2 size={15}/> {busy === job.id + "delete" ? "Deleting…" : "Delete job"}</button>
             </div>
             {!complete && (!before.length || !after.length) ? <small className="staff-proof-reminder">Upload at least one before and one after photo to complete this job.</small> : null}
           </article>;
