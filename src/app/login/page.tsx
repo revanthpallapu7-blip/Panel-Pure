@@ -47,7 +47,7 @@ export default function LoginPage() {
         <div className="login-orb login-orb-one" /><div className="login-orb login-orb-two" />
       </div>
       <div className="login-panel">
-        <div className="login-panel-top"><div className="brand-placeholder brand-placeholder-small"><SunMedium size={20} /></div><span>SECURE WORKSPACE</span></div>
+        <div className="login-panel-top"><span>SECURE WORKSPACE</span></div>
         <div className="login-form-wrap">
           <span className="eyebrow">WELCOME BACK</span>
           <h2>Sign in to Panel Pure</h2>
