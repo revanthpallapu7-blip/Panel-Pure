@@ -9,7 +9,7 @@ import {
   X, Download, MapPin, Phone, Mail, PanelTop, Building2, CalendarClock,
   ClipboardList, TrendingUp, UserRound, CircleDollarSign, BriefcaseBusiness
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { AppData, CollectionKey, DataRow } from "@/lib/types";
 
 type ModuleKey =
@@ -197,6 +197,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [modal, setModal] = useState<{ collection: CollectionKey; row?: DataRow } | null>(null);
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [jobView, setJobView] = useState<"upcoming" | "calendar" | "history">("upcoming");
   const [monthOffset, setMonthOffset] = useState(0);
   const [selectedDay, setSelectedDay] = useState(today());
@@ -204,13 +205,16 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
   const [saveTime, setSaveTime] = useState("");
   const [dirty, setDirty] = useState(false);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const saveVersion = useRef(0);
 
   useEffect(() => {
     if (!dirty) return;
+    const version = ++saveVersion.current;
     const snapshot = data;
     const timer = window.setTimeout(() => {
-      setSaveState("saving");
       saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
+        if (version !== saveVersion.current) return;
+        setSaveState("saving");
         const response = await fetch("/api/data", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -220,10 +224,14 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
           const result = await response.json().catch(() => ({}));
           throw new Error(result.error || "Save failed");
         }
-        setSaveTime(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }));
-        setSaveState("saved");
-      }).catch(() => setSaveState("error"));
-    }, 550);
+        if (version === saveVersion.current) {
+          setSaveTime(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }));
+          setSaveState("saved");
+        }
+      }).catch(() => {
+        if (version === saveVersion.current) setSaveState("error");
+      });
+    }, 650);
     return () => window.clearTimeout(timer);
   }, [data, dirty]);
 
@@ -260,25 +268,27 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
     setModal(null);
   };
 
-  const allNav = navGroups.flatMap((group) => group.items);
   const activeInfo = moduleInfo[active];
   const collection = activeInfo.collection;
   const activeRows = collection ? data[collection] : [];
   const filteredRows = useMemo(() => {
     if (!collection) return [];
-    const term = query.trim().toLowerCase();
+    const term = deferredQuery.trim().toLowerCase();
     if (!term) return activeRows;
     return activeRows.filter((row) => Object.values(row).some((value) => String(value).toLowerCase().includes(term)));
-  }, [activeRows, collection, query]);
+  }, [activeRows, collection, deferredQuery]);
 
-  const scheduled = data.work.filter((row) => row.status !== "Cancelled");
-  const upcomingJobs = scheduled.filter((row) => String(row.date || "") >= today() && row.status !== "Completed")
-    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
-  const completedJobs = data.work.filter((row) => row.status === "Completed");
-  const activeLeads = data.leads.filter((row) => !["Won", "Lost"].includes(String(row.status)));
-  const activeContracts = data.contracts.filter((row) => row.status === "Active");
-  const income = data.finance.filter((row) => ["Income", "Collection"].includes(String(row.type)) && row.status === "Paid").reduce((sum, row) => sum + Number(row.amount || 0), 0);
-  const expenses = data.finance.filter((row) => row.type === "Expense" && row.status === "Paid").reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const { upcomingJobs, completedJobs, activeLeads, activeContracts, income, expenses } = useMemo(() => {
+    const todayValue = today();
+    const upcoming = data.work.filter((row) => row.status !== "Cancelled" && row.status !== "Completed" && String(row.date || "") >= todayValue)
+      .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+    const completed = data.work.filter((row) => row.status === "Completed");
+    const leads = data.leads.filter((row) => !["Won", "Lost"].includes(String(row.status)));
+    const contracts = data.contracts.filter((row) => row.status === "Active");
+    const collected = data.finance.reduce((sum, row) => sum + (["Income", "Collection"].includes(String(row.type)) && row.status === "Paid" ? Number(row.amount || 0) : 0), 0);
+    const paidExpenses = data.finance.reduce((sum, row) => sum + (row.type === "Expense" && row.status === "Paid" ? Number(row.amount || 0) : 0), 0);
+    return { upcomingJobs: upcoming, completedJobs: completed, activeLeads: leads, activeContracts: contracts, income: collected, expenses: paidExpenses };
+  }, [data.work, data.leads, data.contracts, data.finance]);
 
   function exportCSV(key: CollectionKey) {
     const rows = data[key];
@@ -298,19 +308,33 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
     window.location.href = "/login";
   }
 
-  const monthDate = new Date();
-  monthDate.setDate(1);
-  monthDate.setMonth(monthDate.getMonth() + monthOffset);
-  const year = monthDate.getFullYear();
-  const month = monthDate.getMonth();
-  const firstWeekday = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const calendarCells = Array.from({ length: Math.ceil((firstWeekday + daysInMonth) / 7) * 7 }, (_, index) => {
-    const day = index - firstWeekday + 1;
-    return day > 0 && day <= daysInMonth ? day : null;
-  });
-  const monthName = monthDate.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
-  const jobsForDay = (day: number) => data.work.filter((row) => row.date === [year, String(month + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-") && row.status !== "Cancelled");
+  const { year, month, calendarCells, monthName } = useMemo(() => {
+    const monthDate = new Date();
+    monthDate.setDate(1);
+    monthDate.setMonth(monthDate.getMonth() + monthOffset);
+    const year = monthDate.getFullYear();
+    const month = monthDate.getMonth();
+    const firstWeekday = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const calendarCells = Array.from({ length: Math.ceil((firstWeekday + daysInMonth) / 7) * 7 }, (_, index) => {
+      const day = index - firstWeekday + 1;
+      return day > 0 && day <= daysInMonth ? day : null;
+    });
+    return { year, month, calendarCells, monthName: monthDate.toLocaleDateString("en-IN", { month: "long", year: "numeric" }) };
+  }, [monthOffset]);
+  const jobsByDate = useMemo(() => {
+    const index = new Map<string, DataRow[]>();
+    for (const row of data.work) {
+      if (!row.date || row.status === "Cancelled") continue;
+      const date = String(row.date);
+      const bucket = index.get(date);
+      if (bucket) bucket.push(row);
+      else index.set(date, [row]);
+    }
+    return index;
+  }, [data.work]);
+  const jobsForDay = (day: number) => jobsByDate.get([year, String(month + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-")) || [];
+  const selectedDayJobs = jobsByDate.get(selectedDay) || [];
 
   return (
     <div className="app-shell">
@@ -406,7 +430,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
                       })}
                     </div>
                   </div>
-                  <div className="calendar-side"><span className="eyebrow">SELECTED DAY</span><h3>{shortDate(selectedDay)}</h3>{data.work.filter((row) => row.date === selectedDay && row.status !== "Cancelled").length ? data.work.filter((row) => row.date === selectedDay && row.status !== "Cancelled").map((row) => <JobMini key={row.id} row={row} onClick={() => openEdit("work", row)} />) : <EmptyState title="No jobs on this day" detail="Pick another date or schedule a new job." />}</div>
+                  <div className="calendar-side"><span className="eyebrow">SELECTED DAY</span><h3>{shortDate(selectedDay)}</h3>{selectedDayJobs.length ? selectedDayJobs.map((row) => <JobMini key={row.id} row={row} onClick={() => openEdit("work", row)} />) : <EmptyState title="No jobs on this day" detail="Pick another date or schedule a new job." />}</div>
                 </div>
               ) : (
                 <div className="table-wrap">
