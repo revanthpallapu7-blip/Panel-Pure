@@ -252,6 +252,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
         if (version === saveVersion.current) {
           setSaveTime(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }));
           setSaveState("saved");
+          setDirty(false);
         }
       }).catch(() => {
         if (version === saveVersion.current) setSaveState("error");
@@ -259,6 +260,36 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
     }, 650);
     return () => window.clearTimeout(timer);
   }, [data, dirty]);
+
+  const refreshInFlight = useRef(false);
+
+  // Pull employee updates into the admin dashboard without requiring a manual refresh.
+  useEffect(() => {
+    let active = true;
+    const refreshFromServer = async () => {
+      if (!active || dirty || saveState === "saving" || refreshInFlight.current || document.visibilityState !== "visible") return;
+      refreshInFlight.current = true;
+      try {
+        const response = await fetch("/api/data", { cache: "no-store" });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (active && !dirty && result.data) setData(result.data);
+      } catch {
+        // Keep the current dashboard visible; the next polling cycle will retry.
+      } finally {
+        refreshInFlight.current = false;
+      }
+    };
+    void refreshFromServer();
+    const timer = window.setInterval(() => { void refreshFromServer(); }, 5000);
+    const onVisibilityChange = () => { if (document.visibilityState === "visible") void refreshFromServer(); };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [dirty, saveState]);
 
   const updateData = (updater: (current: AppData) => AppData) => {
     setData((current) => updater(current));
