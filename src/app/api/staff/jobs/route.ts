@@ -25,6 +25,24 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unable to load assigned jobs." }, { status: 500 });
   }
 }
+export async function DELETE(request: NextRequest) {
+  const employee = employeeFromRequest(request);
+  if (!employee) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const body = await request.json();
+    const id = String(body?.id || "");
+    if (!id) return NextResponse.json({ error: "Missing job ID." }, { status: 400 });
+    const data = await readDashboardData();
+    const target = data.work.find((row) => row.id === id);
+    if (!target) return NextResponse.json({ error: "Job not found." }, { status: 404 });
+    if (!isAssigned(target, employee)) return NextResponse.json({ error: "You can only delete jobs assigned to your account." }, { status: 403 });
+    const work = data.work.filter((row) => row.id !== id);
+    await writeDashboardData({ ...data, work });
+    return NextResponse.json({ ok: true, deletedId: id });
+  } catch {
+    return NextResponse.json({ error: "Unable to delete assigned job." }, { status: 500 });
+  }
+}
 export async function PATCH(request: NextRequest) {
   const employee = employeeFromRequest(request);
   if (!employee) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
