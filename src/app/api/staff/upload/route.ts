@@ -1,0 +1,53 @@
+import { NextRequest, NextResponse } from "next/server";
+import { put } from "@vercel/blob";
+import { randomUUID } from "node:crypto";
+import { employeeFromRequest } from "@/lib/auth";
+import { readDashboardData, writeDashboardData } from "@/lib/data";
+import type { DataRow } from "@/lib/types";
+
+export const runtime = "nodejs";
+export const preferredRegion = "bom1";
+
+function isAssigned(row: DataRow, employee: string) {
+  return String(row.assigned || "").split(/[,;\n]/).map((name) => name.trim().toLowerCase()).includes(employee.trim().toLowerCase());
+}
+function parsePhotos(value: unknown): string[] {
+  try { const parsed = JSON.parse(String(value || "[]")); return Array.isArray(parsed) ? parsed.filter((item) => typeof item === "string") : []; }
+  catch { return []; }
+}
+export async function POST(request: NextRequest) {
+  const employee = employeeFromRequest(request);
+  if (!employee) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    if (!process.env.BLOB_READ_WRITE_TOKEN) return NextResponse.json({ error: "Photo storage is not configured." }, { status: 503 });
+    const form = await request.formData();
+    const id = String(form.get("jobId") || "");
+    const phase = String(form.get("phase") || "");
+    const file = form.get("photo");
+    if (!id || !["before", "after"].includes(phase) || !(file instanceof File)) {
+      return NextResponse.json({ error: "Choose a job, photo stage and image." }, { status: 400 });
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      return NextResponse.json({ error: "Use a JPG, PNG or WEBP image." }, { status: 415 });
+    }
+    if (file.size > 8 * 1024 * 1024) return NextResponse.json({ error: "Each photo must be 8 MB or smaller." }, { status: 413 });
+    const data = await readDashboardData();
+    const index = data.work.findIndex((row) => row.id === id && isAssigned(row, employee));
+    if (index < 0) return NextResponse.json({ error: "This job is not assigned to your account." }, { status: 403 });
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const uploaded = await put(`staff-proof/${id}/${phase}-${randomUUID()}.${ext}`, file, {
+      access: "private",
+      addRandomSuffix: true,
+      contentType: file.type
+    });
+    const key = phase === "before" ? "beforePhotos" : "afterPhotos";
+    const work = [...data.work];
+    const current = parsePhotos(work[index][key]);
+    current.push(uploaded.pathname);
+    work[index] = { ...work[index], [key]: JSON.stringify(current), employeeUpdatedAt: new Date().toISOString(), employeeUpdatedBy: employee };
+    await writeDashboardData({ ...data, work });
+    return NextResponse.json({ ok: true, pathname: uploaded.pathname, photos: current });
+  } catch {
+    return NextResponse.json({ error: "Photo upload failed. Check your connection and try again." }, { status: 500 });
+  }
+}
