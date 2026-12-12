@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   try {
     const data = await readDashboardData();
     const job = data.work.find((row) => includesPath(row.beforePhotos, pathname) || includesPath(row.afterPhotos, pathname));
-    if (!job || (employee && !isAssigned(job, employee))) return NextResponse.json({ error: "Photo not found." }, { status: 404 });
+    if (!job || (!admin && employee && !isAssigned(job, employee))) return NextResponse.json({ error: "Photo not found." }, { status: 404 });
     const result = await get(pathname, { access: "private", useCache: false });
     if (!result || result.statusCode !== 200 || !result.stream) return NextResponse.json({ error: "Photo not found." }, { status: 404 });
     const contentType = pathname.endsWith(".png") ? "image/png" : pathname.endsWith(".webp") ? "image/webp" : "image/jpeg";
