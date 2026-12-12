@@ -578,3 +578,36 @@ tbody tr:hover { background: #fbfdfb; }
 .proof-link { display:inline-flex; align-items:center; padding:5px 8px; border-radius:6px; color:#426d4e; background:#edf5ee; font-size:9px; font-weight:700; white-space:nowrap; }
 .proof-link:hover { background:#dfece1; }
 .proof-empty { color:#aab3ac; }
+
+/* Wage tracking and employee assignment alerts */
+.wage-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.wage-summary-card,.wage-summary-note{padding:16px;border:1px solid #e5ece6;border-radius:11px;background:#fff}
+.wage-summary-card{display:flex;flex-direction:column;gap:5px}
+.wage-summary-card span{color:#7d8d81;font-size:10px}
+.wage-summary-card b{color:#254833;font-size:22px}
+.wage-summary-card small{color:#9aa59c;font-size:9px}
+.wage-summary-note{grid-column:1/-1;background:#f8faf8}
+.wage-summary-note b{color:#365741;font-size:11px}
+.wage-summary-note p{margin:5px 0 0;color:#7d8b81;font-size:10px;line-height:1.6}
+.staff-toolbar-actions{display:flex;align-items:center;gap:12px;margin:-7px 0 17px}
+.staff-toolbar-actions span{color:#9aa49c;font-size:9px}
+.staff-assignment-alert{display:flex;align-items:center;gap:11px;margin:0 0 15px;padding:13px 15px;border:1px solid #d6e8d9;border-radius:10px;background:#edf7ef;color:#376447}
+.staff-assignment-alert div{display:flex;flex-direction:column;gap:3px;flex:1}
+.staff-assignment-alert b{font-size:11px}
+.staff-assignment-alert span{font-size:10px}
+.staff-assignment-alert button{border:0;background:transparent;color:#55765d;font-size:21px;cursor:pointer}
+.staff-wages{margin:0 0 25px;padding:17px 19px;border:1px solid #e2eae3;border-radius:13px;background:#fff}
+.staff-wages-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.staff-wages-heading h2{display:flex;align-items:center;gap:7px;margin:5px 0;color:#294634;font-size:16px}
+.staff-wages-heading p{margin:0;color:#8b978e;font-size:10px}
+.staff-wages-heading>b{color:#244b34;font-size:20px}
+.staff-wage-list{display:grid;margin-top:13px}
+.staff-wage-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #f0f3f0}
+.staff-wage-row>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.staff-wage-row>div b{color:#405347;font-size:10px}
+.staff-wage-row>div span{color:#9aa49c;font-size:9px}
+.staff-wage-row strong{color:#294634;font-size:11px}
+.staff-wage-row em{padding:4px 7px;border-radius:20px;background:#f7f1e5;color:#927344;font-size:8px;font-style:normal;font-weight:700}
+.staff-wage-row em.is-paid{background:#eaf4ec;color:#4d8058}
+.staff-no-wages{margin:13px 0 2px;color:#9aa49c;font-size:10px}
+@media(max-width:760px){.wage-summary-grid{grid-template-columns:1fr 1fr}.wage-summary-note{grid-column:1/-1}.staff-toolbar-actions{align-items:flex-start;flex-direction:column;gap:7px}.staff-wages{padding:14px}.staff-wage-row{gap:8px;flex-wrap:wrap}.staff-wage-row>div{flex-basis:60%}}
