@@ -14,7 +14,7 @@ import type { AppData, CollectionKey, DataRow } from "@/lib/types";
 import MobileBottomNav from "@/components/mobile-bottom-nav";
 
 type ModuleKey =
-  | "overview" | "leads" | "clients" | "work" | "inspections"
+  | "overview" | "leads" | "coldcalls" | "clients" | "work" | "inspections"
   | "quotations" | "contracts" | "operations" | "finance" | "tasks"
   | "reports" | "settings";
 
@@ -31,6 +31,7 @@ const navGroups: { title: string; items: { key: ModuleKey; label: string; icon: 
   { title: "WORKSPACE", items: [
     { key: "overview", label: "Overview", icon: LayoutDashboard },
     { key: "leads", label: "Leads", icon: TrendingUp },
+    { key: "coldcalls", label: "Cold call planner", icon: Phone },
     { key: "clients", label: "Clients", icon: Users },
     { key: "work", label: "Work scheduled", icon: CalendarClock },
     { key: "inspections", label: "Inspections", icon: ClipboardCheck }
@@ -50,6 +51,7 @@ const navGroups: { title: string; items: { key: ModuleKey; label: string; icon: 
 const moduleInfo: Record<ModuleKey, { title: string; description: string; collection?: CollectionKey; action?: string }> = {
   overview: { title: "Overview", description: "Your operations at a glance." },
   leads: { title: "Leads", description: "Track prospects from first contact to conversion.", collection: "leads", action: "Add lead" },
+  coldcalls: { title: "Cold Call Planner", description: "Save company contacts and organise every sales call and follow-up.", action: "Add prospect" },
   clients: { title: "Clients", description: "Keep your customer and site records in one place.", collection: "clients", action: "Add client" },
   work: { title: "Work scheduled", description: "Plan site visits, assign crews and track cleaning jobs.", collection: "work", action: "Schedule work" },
   inspections: { title: "Inspections", description: "Record site assessments and survey findings.", collection: "inspections", action: "Add inspection" },
@@ -64,15 +66,20 @@ const moduleInfo: Record<ModuleKey, { title: string; description: string; collec
 
 const fields: Record<CollectionKey, Field[]> = {
   leads: [
-    { key: "name", label: "Contact / company", required: true, placeholder: "Company or contact name" },
+    { key: "name", label: "Company name", required: true, placeholder: "Company name" },
+    { key: "contactPerson", label: "Contact person" },
+    { key: "designation", label: "Designation / department" },
     { key: "phone", label: "Phone", placeholder: "+91 ..." },
     { key: "email", label: "Email", placeholder: "name@company.com" },
     { key: "site", label: "Site / location", placeholder: "Industrial site, area" },
     { key: "capacity", label: "Plant capacity (kW)", type: "number" },
     { key: "source", label: "Lead source", placeholder: "Google Maps, referral..." },
-    { key: "status", label: "Status", type: "select", options: ["New", "Contacted", "Site visit planned", "Quotation sent", "Negotiation", "Won", "Lost"] },
-    { key: "nextFollowup", label: "Next follow-up", type: "date" },
-    { key: "notes", label: "Notes", type: "textarea" }
+    { key: "status", label: "Sales stage", type: "select", options: ["New", "Contacted", "Site visit planned", "Quotation sent", "Negotiation", "Won", "Lost"] },
+    { key: "callDate", label: "Scheduled call date", type: "date" },
+    { key: "callTime", label: "Scheduled call time", type: "time" },
+    { key: "callOutcome", label: "Call outcome", type: "select", options: ["Not called yet", "No answer", "Call back requested", "Interested", "Not interested", "Meeting / site visit", "Quotation requested"] },
+    { key: "nextFollowup", label: "Next follow-up date", type: "date" },
+    { key: "notes", label: "Company / call notes", type: "textarea" }
   ],
   clients: [
     { key: "name", label: "Client / company", required: true },
@@ -164,7 +171,7 @@ const fields: Record<CollectionKey, Field[]> = {
 };
 
 const displayFields: Record<CollectionKey, string[]> = {
-  leads: ["name", "phone", "site", "capacity", "status", "nextFollowup"],
+  leads: ["name", "contactPerson", "phone", "site", "capacity", "status", "callDate", "callTime", "callOutcome", "nextFollowup"],
   clients: ["name", "contact", "phone", "site", "capacity", "status"],
   work: ["client", "site", "date", "time", "assigned", "panels", "status", "beforePhotos", "afterPhotos"],
   inspections: ["client", "site", "location", "date", "capacity", "panels", "status"],
@@ -214,6 +221,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [jobView, setJobView] = useState<"upcoming" | "calendar" | "history">("upcoming");
+  const [callView, setCallView] = useState<"today" | "upcoming" | "overdue" | "all">("today");
   const [monthOffset, setMonthOffset] = useState(0);
   const [selectedDay, setSelectedDay] = useState(today());
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
@@ -420,6 +428,8 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
             />
           ) : null}
 
+          {active === "coldcalls" ? <ColdCallPlanner leads={data.leads} view={callView} onView={setCallView} onAdd={() => openAdd("leads")} onEdit={(row) => openEdit("leads", row)} /> : null}
+
           {active === "work" ? (
             <section className="module-card work-card">
               <div className="work-tabs">
@@ -527,6 +537,33 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
   );
 }
 
+
+function ColdCallPlanner({ leads, view, onView, onAdd, onEdit }: { leads: DataRow[]; view: "today" | "upcoming" | "overdue" | "all"; onView: (view: "today" | "upcoming" | "overdue" | "all") => void; onAdd: () => void; onEdit: (row: DataRow) => void }) {
+  const todayKey = today();
+  const scheduled = leads.filter(row => String(row.callDate || row.nextFollowup || "").trim());
+  const todayCalls = scheduled.filter(row => String(row.callDate || row.nextFollowup) === todayKey);
+  const upcoming = scheduled.filter(row => String(row.callDate || row.nextFollowup) > todayKey);
+  const overdue = scheduled.filter(row => String(row.callDate || row.nextFollowup) < todayKey && !["Won", "Lost"].includes(String(row.status || "")));
+  const visible = (view === "today" ? todayCalls : view === "upcoming" ? upcoming : view === "overdue" ? overdue : leads).slice().sort((a,b) => String(a.callDate || a.nextFollowup || "9999").localeCompare(String(b.callDate || b.nextFollowup || "9999")));
+  const tabs = [{key:"today" as const,label:"Today",count:todayCalls.length},{key:"upcoming" as const,label:"Upcoming",count:upcoming.length},{key:"overdue" as const,label:"Overdue",count:overdue.length},{key:"all" as const,label:"All prospects",count:leads.length}];
+  return <section className="module-card cold-call-workspace">
+    <div className="cold-call-summary">
+      <div><span>CALLS DUE TODAY</span><b>{todayCalls.length}</b><small>Scheduled calls for {shortDate(todayKey)}</small></div>
+      <div><span>UPCOMING</span><b>{upcoming.length}</b><small>Future call reminders</small></div>
+      <div><span>OVERDUE</span><b>{overdue.length}</b><small>Calls needing attention</small></div>
+    </div>
+    <div className="cold-call-toolbar"><div className="segmented-tabs">{tabs.map(tab => <button key={tab.key} className={view===tab.key?"tab-active":""} onClick={()=>onView(tab.key)}>{tab.label} <span>{tab.count}</span></button>)}</div><button className="primary-button" onClick={onAdd}><Plus size={16}/> Save prospect</button></div>
+    <div className="cold-call-list">{visible.map(row => <article className="cold-call-row" key={row.id} onClick={()=>onEdit(row)}>
+      <div className="cold-call-company"><b>{row.name || "Unnamed company"}</b><span>{[row.contactPerson,row.designation].filter(Boolean).join(" · ") || "Contact person not added"}</span><small>{[row.site,row.capacity ? row.capacity+" kW" : ""].filter(Boolean).join(" · ")}</small></div>
+      <div className="cold-call-date"><b>{shortDate(row.callDate || row.nextFollowup)}</b><span>{row.callTime || "Time not set"}</span></div>
+      <div className="cold-call-outcome"><span className={statusClass(row.callOutcome || row.status)}>{row.callOutcome || row.status || "New"}</span><small>{row.status || "New lead"}</small></div>
+      <div className="cold-call-actions">{row.phone ? <a href={"tel:"+String(row.phone)} onClick={e=>e.stopPropagation()}><Phone size={15}/> Call</a> : <span>No phone</span>}<button onClick={e=>{e.stopPropagation();onEdit(row)}}>Update</button></div>
+    </article>)}
+    {!visible.length ? <EmptyState title={view==="today"?"No calls scheduled for today":view==="upcoming"?"No upcoming calls":view==="overdue"?"No overdue calls":"No prospects saved yet"} detail="Save company and contact details, then set a call date and time to build your calling plan." action="Save prospect" onAction={onAdd}/> : null}</div>
+    <p className="cold-call-tip">After each call, update the outcome and set the next follow-up date. Your call plan stays with the company record.</p>
+  </section>;
+}
+
 function WageSummary({ rows }: { rows: DataRow[] }) {
   const wageRows = rows.filter((row) => row.category === "Employee wage");
   const paid = wageRows.filter((row) => row.status === "Paid").reduce((sum, row) => sum + Number(row.amount || 0), 0);
@@ -594,7 +631,7 @@ function RecordModal({ collection, row, onClose, onSave }: { collection: Collect
   const config = fields[collection];
   const [draft, setDraft] = useState<Record<string, string | number>>(() => {
     const initial: Record<string, string | number> = {};
-    config.forEach((field) => { initial[field.key] = row?.[field.key] ?? (field.key === "date" || field.key === "due" || field.key === "start" || field.key === "nextFollowup" ? today() : field.key === "status" ? (field.options?.[0] || "") : ""); });
+    config.forEach((field) => { initial[field.key] = row?.[field.key] ?? (field.key === "date" || field.key === "due" || field.key === "start" || field.key === "nextFollowup" || field.key === "callDate" ? today() : field.key === "status" ? (field.options?.[0] || "") : ""); });
     return initial;
   });
   const [saving, setSaving] = useState(false);
