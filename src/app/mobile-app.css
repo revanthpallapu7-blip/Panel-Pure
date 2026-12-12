@@ -1,6 +1,7 @@
 /* iPhone app shell: safe areas, native-feeling bottom tabs and touch targets */
 @media (max-width: 760px) {
-  html { min-height: 100%; background: #f5f7f5; }
+  /* Keep the iOS translucent status-bar safe area on-brand instead of showing the pale page canvas. */
+  html, body { min-height: 100%; background: #153d30; }
   body { min-height: 100dvh; overscroll-behavior-y: none; }
   .app-shell { min-height: 100dvh; padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
   .main-area { min-height: 100dvh; }
