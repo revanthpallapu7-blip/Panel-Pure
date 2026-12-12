@@ -541,10 +541,10 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
 
 type ImportedProspect = { name: string; site: string; contactPerson: string; phone: string; email: string; notes: string };
 function parseProspectText(raw: string): ImportedProspect[] {
-  const lines = raw.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+  const lines = raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   if (!lines.length) return [];
   const split = (line: string, delimiter: string) => line.split(delimiter).map(value => value.trim().replace(/^["']|["']$/g, ""));
-  const delimiter = lines[0].includes("\\t") ? "\\t" : lines[0].includes("|") ? "|" : ",";
+  const delimiter = lines[0].includes("\t") ? "\t" : lines[0].includes("|") ? "|" : ",";
   const headerWords = ["company","company name","business","name","location","site","address","contact","contact person","person","phone","mobile","email","notes"];
   const first = split(lines[0], delimiter).map(value => value.toLowerCase());
   const hasHeader = first.some(value => headerWords.includes(value));
