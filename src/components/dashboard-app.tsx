@@ -568,7 +568,13 @@ function parseProspectText(raw: string): ImportedProspect[] {
   }).filter(row => row.name.trim());
 }
 
-function ColdCallPlanner({ leads, view, onView, onAdd, onEdit, onImport }: { leads: DataRow[]; view: "today" | "upcoming" | "overdue" | "all"; onView: (view: "today" | "upcoming" | "overdue" | "all") => void; onAdd: () => void; onEdit: (row: DataRow) => void }) {
+function ColdCallPlanner({ leads, view, onView, onAdd, onEdit, onImport }: { leads: DataRow[]; view: "today" | "upcoming" | "overdue" | "all"; onView: (view: "today" | "upcoming" | "overdue" | "all") => void; onAdd: () => void; onEdit: (row: DataRow) => void; onImport: (rows: DataRow[]) => void }) {
+  const [draftText, setDraftText] = useState("");
+  const [preview, setPreview] = useState<ImportedProspect[]>([]);
+  const [fileName, setFileName] = useState("");
+  const [chatMessage, setChatMessage] = useState("Share your company details here. I’ll arrange them into a clean prospect list.");
+  const prepareImport = (value: string) => { const parsed = parseProspectText(value); setDraftText(value); setPreview(parsed); setChatMessage(parsed.length + " prospect(s) organised. Check the preview before adding them."); };
+  const importProspects = () => { const existing = new Set(leads.map(row => String(row.name || "").trim().toLowerCase())); const fresh = preview.filter(row => !existing.has(row.name.trim().toLowerCase())); onImport(fresh.map(row => ({ ...row, id: makeId(), source: "Cold Call Inbox", status: "New", callOutcome: "Not called yet" })) as DataRow[]); setChatMessage(fresh.length + " new prospect(s) added. " + (preview.length-fresh.length) + " duplicate(s) skipped."); setDraftText(""); setPreview([]); setFileName(""); };
   const todayKey = today();
   const scheduled = leads.filter(row => String(row.callDate || row.nextFollowup || "").trim());
   const todayCalls = scheduled.filter(row => String(row.callDate || row.nextFollowup) === todayKey);
@@ -576,7 +582,16 @@ function ColdCallPlanner({ leads, view, onView, onAdd, onEdit, onImport }: { lea
   const overdue = scheduled.filter(row => String(row.callDate || row.nextFollowup) < todayKey && !["Won", "Lost"].includes(String(row.status || "")));
   const visible = (view === "today" ? todayCalls : view === "upcoming" ? upcoming : view === "overdue" ? overdue : leads).slice().sort((a,b) => String(a.callDate || a.nextFollowup || "9999").localeCompare(String(b.callDate || b.nextFollowup || "9999")));
   const tabs = [{key:"today" as const,label:"Today",count:todayCalls.length},{key:"upcoming" as const,label:"Upcoming",count:upcoming.length},{key:"overdue" as const,label:"Overdue",count:overdue.length},{key:"all" as const,label:"All prospects",count:leads.length}];
-  return <section className="module-card cold-call-workspace">
+  return <div className="cold-call-page">
+    <section className="module-card prospect-inbox">
+      <div className="inbox-heading"><div className="inbox-avatar"><Building2 size={18}/></div><div><b>Prospect Inbox</b><span>Drop your collected company information here</span></div><span className="inbox-live">READY TO ORGANISE</span></div>
+      <div className="inbox-chat"><div className="inbox-bubble"><span>Panel Pure Assistant</span>{chatMessage}</div></div>
+      <label className="inbox-label">Paste your list or notes</label>
+      <textarea className="inbox-textarea" value={draftText} onChange={event => setDraftText(event.target.value)} placeholder={"Company | Location | Contact person | Phone | Email\\nABC Industries | Jeedimetla | Ravi Kumar | 9876543210 | ravi@abc.com"} rows={5}/>
+      <div className="inbox-controls"><label className="inbox-upload"><input type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" onChange={async event => { const file=event.target.files?.[0]; if(file){setFileName(file.name);prepareImport(await file.text());} event.currentTarget.value=""; }}/><Plus size={15}/> Upload CSV / TXT</label><span>{fileName || "CSV, TSV or TXT"}</span><button className="secondary-button" onClick={() => prepareImport(draftText)} disabled={!draftText.trim()}>Organise details</button></div>
+      {preview.length ? <div className="inbox-preview"><div className="inbox-preview-head"><b>Organised preview</b><span>{preview.length} companies found</span></div><div className="inbox-preview-list">{preview.map((row,index)=><div key={index}><b>{row.name}</b><span>{row.site || "Location missing"} · {row.contactPerson || "Contact missing"}</span><small>{[row.phone,row.email].filter(Boolean).join(" · ") || "No phone/email"}</small></div>)}</div><button className="primary-button" onClick={importProspects}><Check size={16}/> Add {preview.length} prospects to planner</button></div> : null}
+    </section>
+    <section className="module-card cold-call-workspace">
     <div className="cold-call-summary">
       <div><span>CALLS DUE TODAY</span><b>{todayCalls.length}</b><small>Scheduled calls for {shortDate(todayKey)}</small></div>
       <div><span>UPCOMING</span><b>{upcoming.length}</b><small>Future call reminders</small></div>
@@ -591,7 +606,8 @@ function ColdCallPlanner({ leads, view, onView, onAdd, onEdit, onImport }: { lea
     </article>)}
     {!visible.length ? <EmptyState title={view==="today"?"No calls scheduled for today":view==="upcoming"?"No upcoming calls":view==="overdue"?"No overdue calls":"No prospects saved yet"} detail="Save company and contact details, then set a call date and time to build your calling plan." action="Save prospect" onAction={onAdd}/> : null}</div>
     <p className="cold-call-tip">After each call, update the outcome and set the next follow-up date. Your call plan stays with the company record.</p>
-  </section>;
+    </section>
+  </div>;
 }
 
 function WageSummary({ rows }: { rows: DataRow[] }) {
