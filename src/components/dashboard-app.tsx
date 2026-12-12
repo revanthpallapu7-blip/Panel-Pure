@@ -7,7 +7,7 @@ import {
   HandCoins, LayoutDashboard, ListChecks, LogOut, Menu, MoreHorizontal,
   Plus, Search, Settings, ShieldCheck, SunMedium, Users, Wallet, Wrench,
   X, Download, MapPin, Phone, Mail, PanelTop, Building2, CalendarClock,
-  ClipboardList, TrendingUp, UserRound, CircleDollarSign, BriefcaseBusiness
+  ClipboardList, TrendingUp, UserRound, CircleDollarSign, BriefcaseBusiness, Link2
 } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { AppData, CollectionKey, DataRow } from "@/lib/types";
@@ -16,7 +16,7 @@ import MobileBottomNav from "@/components/mobile-bottom-nav";
 type ModuleKey =
   | "overview" | "leads" | "coldcalls" | "clients" | "work" | "inspections"
   | "quotations" | "contracts" | "operations" | "finance" | "tasks"
-  | "reports" | "settings";
+  | "reports" | "settings" | "links";
 
 type Field = {
   key: string;
@@ -44,7 +44,8 @@ const navGroups: { title: string; items: { key: ModuleKey; label: string; icon: 
   ]},
   { title: "INSIGHTS", items: [
     { key: "finance", label: "Finance", icon: Wallet },
-    { key: "reports", label: "Reports", icon: BarChart3 }
+    { key: "reports", label: "Reports", icon: BarChart3 },
+    { key: "links", label: "Links", icon: Link2 }
   ]}
 ];
 
@@ -61,7 +62,8 @@ const moduleInfo: Record<ModuleKey, { title: string; description: string; collec
   finance: { title: "Finance", description: "Monitor invoices, collections and operating expenses.", collection: "finance", action: "Add finance entry" },
   tasks: { title: "Tasks", description: "Keep follow-ups and internal actions moving.", collection: "tasks", action: "Add task" },
   reports: { title: "Reports", description: "Review performance and export your business records." },
-  settings: { title: "Settings", description: "Manage your company profile and field team." }
+  settings: { title: "Settings", description: "Manage your company profile and field team." },
+  links: { title: "Links", description: "Quick access to Panel Pure’s website and quotation tracker." }
 };
 
 const fields: Record<CollectionKey, Field[]> = {
@@ -530,6 +532,21 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
                 {filteredRows.length === 0 ? <EmptyState title={query ? "No matching records" : "Nothing here yet"} detail={query ? "Try a different search term." : "Add your first record to start keeping this workspace up to date."} action={activeInfo.action} onAction={() => collection && openAdd(collection)} /> : null}
               </div>
               <div className="table-footer"><span>Showing {filteredRows.length} of {activeRows.length} records</span><span>Data is saved automatically</span></div>
+            </section>
+          ) : null}
+
+          {active === "links" ? (
+            <section className="module-card links-grid">
+              <a className="export-row" href="https://panel-pure.vercel.app" target="_blank" rel="noreferrer">
+                <div className="export-icon"><ExternalLink size={18} /></div>
+                <div className="export-label"><b>Panel Pure Website</b><span>Open our official website</span><small>https://panel-pure.vercel.app</small></div>
+                <span className="text-button">Open website <ArrowUpRight size={15} /></span>
+              </a>
+              <button type="button" className="export-row links-internal-action" onClick={() => changeModule("quotations")}>
+                <div className="export-icon"><FileText size={18} /></div>
+                <div className="export-label"><b>Quotation Tracker</b><span>Open quotations saved in this dashboard</span><small>Internal dashboard section · no separate public quotation URL</small></div>
+                <span className="text-button">Open tracker <ArrowRight size={15} /></span>
+              </button>
             </section>
           ) : null}
 
