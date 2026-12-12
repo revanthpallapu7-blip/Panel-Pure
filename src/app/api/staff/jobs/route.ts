@@ -1,0 +1,44 @@
+import { NextRequest, NextResponse } from "next/server";
+import { employeeFromRequest } from "@/lib/auth";
+import { readDashboardData, writeDashboardData } from "@/lib/data";
+import type { DataRow } from "@/lib/types";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const preferredRegion = "bom1";
+
+function isAssigned(row: DataRow, employee: string) {
+  return String(row.assigned || "").split(/[,;\n]/).map((name) => name.trim().toLowerCase()).includes(employee.trim().toLowerCase());
+}
+export async function GET(request: NextRequest) {
+  const employee = employeeFromRequest(request);
+  if (!employee) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const data = await readDashboardData();
+    const jobs = data.work.filter((row) => isAssigned(row, employee));
+    return NextResponse.json({ employee, jobs });
+  } catch {
+    return NextResponse.json({ error: "Unable to load assigned jobs." }, { status: 500 });
+  }
+}
+export async function PATCH(request: NextRequest) {
+  const employee = employeeFromRequest(request);
+  if (!employee) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const body = await request.json();
+    const id = String(body?.id || "");
+    const status = String(body?.status || "");
+    if (!id || !["Scheduled", "In Progress", "Completed"].includes(status)) {
+      return NextResponse.json({ error: "Invalid job update." }, { status: 400 });
+    }
+    const data = await readDashboardData();
+    const index = data.work.findIndex((row) => row.id === id && isAssigned(row, employee));
+    if (index < 0) return NextResponse.json({ error: "This job is not assigned to your account." }, { status: 403 });
+    const work = [...data.work];
+    work[index] = { ...work[index], status, employeeUpdatedAt: new Date().toISOString(), employeeUpdatedBy: employee };
+    const saved = await writeDashboardData({ ...data, work });
+    return NextResponse.json({ ok: true, job: saved.work.find((row) => row.id === id) });
+  } catch {
+    return NextResponse.json({ error: "Unable to update job status." }, { status: 500 });
+  }
+}
