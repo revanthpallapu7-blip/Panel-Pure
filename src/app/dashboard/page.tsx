@@ -5,6 +5,7 @@ import { readDashboardData } from "@/lib/data";
 import DashboardApp from "@/components/dashboard-app";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "bom1";
 
 export default async function DashboardPage() {
   const jar = await cookies();
