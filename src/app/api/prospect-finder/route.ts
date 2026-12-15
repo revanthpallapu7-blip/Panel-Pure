@@ -9,6 +9,7 @@ type SearchResult = { title?: string; url?: string; content?: string; raw_conten
 const solarTerms = ["rooftop solar","solar power plant","solar pv","solar panels","photovoltaic","kwp","kw rooftop","mw solar","solar installation","solar energy"];
 const emailRx = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/ig;
 const phoneRx = /(?:\\+91[\\s-]?)?(?:0)?[6-9]\\d{9}\\b/g;
+type ProspectGroup = { company: string; category: string; address: string; phone: string; email: string; website: string; contact: string; snippets: string[]; sources: { title: string; url: string; snippet: string }[] };
 function uniq(values: string[]) { return [...new Set(values.map(v=>v.trim()).filter(Boolean))]; }
 function host(url: string) { try { return new URL(url).hostname.replace(/^www\\./,""); } catch { return ""; } }
 function companyFrom(title: string) { return title.split(/\\s[|–—-]\\s/)[0].replace(/\\s+(official website|contact us|about us)$/i,"").trim(); }
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
       return (Array.isArray(json.results)?json.results:[]) as SearchResult[];
     }));
     const all=searchResults.flat();
-    const grouped=new Map<string, {company:string;category:string;address:string;phone:string;email:string;website:string;contact:string;snippets:string[];sources:{title:string;url:string;snippet:string}[]}>();
+    const grouped = new Map<string, ProspectGroup>();
     for(let index=0;index<all.length;index++){
       const item=all[index], url=String(item.url||""); if(!url.startsWith("http")) continue;
       const text=[item.title,item.content,item.raw_content].filter(Boolean).join("\\n").slice(0,12000);
