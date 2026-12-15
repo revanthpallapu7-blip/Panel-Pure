@@ -836,7 +836,9 @@ function NotesPanel({ notes, onSave, onDelete }: { notes: DataRow[]; onSave: (no
   }
   function updateText(text: string) {
     if (!draft) return;
-    setDraft({ ...draft, text });
+    const id = draft.id || makeId();
+    const nextDraft = { ...draft, id, text };
+    setDraft(nextDraft);
     if (!text.trim()) {
       if (draft.id) onDelete(draft.id);
       return;
@@ -844,9 +846,7 @@ function NotesPanel({ notes, onSave, onDelete }: { notes: DataRow[]; onSave: (no
     const lines = text.split("\n");
     const title = lines[0].trim().slice(0, 120) || "New note";
     const content = lines.slice(1).join("\n").trim();
-    const now = new Date().toISOString();
-    onSave({ id: draft.id || makeId(), title, content, createdAt: draft.createdAt, updatedAt: now });
-    if (!draft.id) setDraft((current) => current ? { ...current, id: notes.find((note) => note.title === title && note.updatedAt === now)?.id || "" } : current);
+    onSave({ id, title, content, createdAt: draft.createdAt, updatedAt: new Date().toISOString() });
   }
   return <div className="notes-page">
     {draft ? <section className="note-writing-view">
