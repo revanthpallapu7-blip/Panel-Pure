@@ -726,7 +726,7 @@ tbody tr:hover { background: #fbfdfb; }
 .note-back-button,.note-delete-button{display:inline-flex;align-items:center;gap:3px;border:0;background:transparent;color:#376449;font-size:12px;font-weight:650;cursor:pointer}
 .note-delete-button{justify-content:center;width:34px;height:34px;border-radius:8px;color:#9a655e}
 .note-toolbar-spacer{width:34px}
-.note-quick-editor{display:block;width:100%;min-height:60vh;flex:1;resize:vertical;padding:25px 24px;border:0;outline:0;background:#fff;color:#34483a;font:14px/1.8 inherit;white-space:pre-wrap}
+.note-quick-editor{display:block;width:100%;min-height:60vh;flex:1;resize:vertical;padding:25px 24px;border:0;outline:0;background:#fff;color:#34483a;font:inherit;font-size:14px;line-height:1.8;white-space:pre-wrap}
 .note-quick-editor::placeholder{color:#a6afa8}
 .notes-empty{min-height:260px}
 @media(max-width:600px){.notes-page{min-height:calc(100vh - 170px)}.notes-toolbar{align-items:center}.note-writing-view{min-height:calc(100vh - 155px);border-radius:10px}.note-quick-editor{min-height:calc(100vh - 220px);padding:20px 17px;font-size:16px}.note-list-row{padding:15px 13px}.note-list-date{font-size:9px}}
