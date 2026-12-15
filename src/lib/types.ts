@@ -32,6 +32,7 @@ export type AppData = {
   operations: DataRow[];
   finance: DataRow[];
   tasks: DataRow[];
+  notes: DataRow[];
   settings: Settings;
 };
 
@@ -45,6 +46,7 @@ export const emptyData: AppData = {
   operations: [],
   finance: [],
   tasks: [],
+  notes: [],
   settings: {
     companyName: "Panel Pure",
     serviceArea: "Hyderabad, Telangana",
