@@ -16,7 +16,7 @@ import MobileBottomNav from "@/components/mobile-bottom-nav";
 type ModuleKey =
   | "overview" | "leads" | "coldcalls" | "clients" | "work" | "inspections"
   | "quotations" | "contracts" | "operations" | "finance" | "tasks"
-  | "reports" | "settings" | "links" | "notes";
+  | "reports" | "settings" | "links" | "notes" | "rooftop";
 
 type Field = {
   key: string;
@@ -32,6 +32,7 @@ const navGroups: { title: string; items: { key: ModuleKey; label: string; icon: 
     { key: "overview", label: "Overview", icon: LayoutDashboard },
     { key: "leads", label: "Leads", icon: TrendingUp },
     { key: "coldcalls", label: "Cold call planner", icon: Phone },
+    { key: "rooftop", label: "Rooftop intelligence", icon: MapPin },
     { key: "clients", label: "Clients", icon: Users },
     { key: "work", label: "Work scheduled", icon: CalendarClock },
     { key: "inspections", label: "Inspections", icon: ClipboardCheck },
@@ -65,7 +66,8 @@ const moduleInfo: Record<ModuleKey, { title: string; description: string; collec
   reports: { title: "Reports", description: "Review performance and export your business records." },
   settings: { title: "Settings", description: "Manage your company profile and field team." },
   links: { title: "Links", description: "Quick access to Panel Pure’s website and quotation tracker." },
-  notes: { title: "NOTE", description: "Capture ideas, reminders and important business notes in one place." }
+  notes: { title: "NOTE", description: "Capture ideas, reminders and important business notes in one place." },
+  rooftop: { title: "Rooftop Intelligence", description: "Research rooftop solar installations and compare verified business details with your CRM." }
 };
 
 const fields: Record<CollectionKey, Field[]> = {
@@ -471,6 +473,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
           {active === "coldcalls" ? <ColdCallPlanner leads={data.leads} view={callView} onView={setCallView} onAdd={() => openAdd("leads")} onEdit={(row) => openEdit("leads", row)} onImport={(rows) => updateData(current => ({ ...current, leads: [...rows, ...current.leads] }))} onDelete={(row) => deleteRow("leads", row.id)} /> : null}
 
           {active === "notes" ? <NotesPanel notes={data.notes} onSave={(note) => updateData((current) => ({ ...current, notes: [note, ...current.notes.filter((item) => item.id !== note.id)] }))} onDelete={(id) => updateData((current) => ({ ...current, notes: current.notes.filter((item) => item.id !== id) }))} /> : null}
+          {active === "rooftop" ? <RooftopIntelligence leads={data.leads} clients={data.clients} onApply={(collectionKey, id, updates) => updateData(current => ({ ...current, [collectionKey]: current[collectionKey].map(row => row.id === id ? { ...row, ...updates } : row) }))} /> : null}
 
           {active === "work" ? (
             <section className="module-card work-card">
@@ -935,5 +938,91 @@ function NotesPanel({ notes, onSave, onDelete }: { notes: DataRow[]; onSave: (no
         <ChevronRight size={16}/>
       </button>)}</div> : <div className="module-card notes-empty"><div className="empty-icon"><StickyNote size={22}/></div><b>{search ? "No notes found" : "No Notes"}</b><p>{search ? "Try another search." : "Tap New note and start writing."}</p></div>}
     </>}
+  </div>;
+}
+
+
+type RooftopResult = {
+  business: { name?: string; address?: string; phone?: string; website?: string; location?: { latitude: number; longitude: number }; placeId?: string };
+  solar: { status: string; captureDate?: string; imageryDate?: string; imageryQuality?: string; arrayCount?: number; roofAreaM2?: number; maxPotentialPanels?: number; buildingName?: string };
+  warnings: string[];
+};
+function RooftopIntelligence({ leads, clients, onApply }: { leads: DataRow[]; clients: DataRow[]; onApply: (collection: "leads" | "clients", id: string, updates: Record<string, string | number>) => void }) {
+  const records = [...leads.map(row => ({ ...row, _collection: "leads" as const })), ...clients.map(row => ({ ...row, _collection: "clients" as const }))];
+  const [selected, setSelected] = useState("");
+  const [company, setCompany] = useState("");
+  const [address, setAddress] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<RooftopResult | null>(null);
+  const [applied, setApplied] = useState(false);
+  const selectedRecord = records.find(row => row._collection + ":" + row.id === selected);
+  function chooseRecord(value: string) {
+    setSelected(value); setResult(null); setApplied(false); setError("");
+    const row = records.find(item => item._collection + ":" + item.id === value);
+    if (row) { setCompany(String(row.name || "")); setAddress(String(row.site || row.address || "")); }
+  }
+  async function inspect(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setResult(null); setApplied(false);
+    try {
+      const response = await fetch("/api/rooftop-intelligence", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ company, address }) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Unable to inspect this location.");
+      setResult(body);
+    } catch (err) { setError(err instanceof Error ? err.message : "Inspection failed."); }
+    finally { setBusy(false); }
+  }
+  const crm = selectedRecord;
+  const comparisons = result && crm ? [
+    { label: "Company name", current: String(crm.name || ""), found: String(result.business.name || "") },
+    { label: "Location", current: String(crm.site || crm.address || ""), found: String(result.business.address || "") },
+    { label: "Phone", current: String(crm.phone || ""), found: String(result.business.phone || "") },
+    { label: "Website", current: String(crm.website || ""), found: String(result.business.website || "") }
+  ] : [];
+  function applyCorrections() {
+    if (!crm || !result) return;
+    const updates: Record<string, string | number> = {};
+    if (result.business.name) updates.name = result.business.name;
+    if (result.business.phone) updates.phone = result.business.phone;
+    if (result.business.website) updates.website = result.business.website;
+    if (result.business.address) updates[crm._collection === "clients" ? "address" : "site"] = result.business.address;
+    onApply(crm._collection, crm.id, updates); setApplied(true);
+  }
+  return <div className="rooftop-page">
+    <section className="module-card rooftop-search-card">
+      <div className="rooftop-intro"><div className="rooftop-icon"><MapPin size={21}/></div><div><h3>Research a rooftop</h3><p>Choose an existing CRM record or enter a business and site address.</p></div><span className="rooftop-powered">GOOGLE MAPS PLATFORM</span></div>
+      <form onSubmit={inspect} className="rooftop-form">
+        <div className="form-field form-field-full"><label>Match an existing lead or client (optional)</label><select value={selected} onChange={event => chooseRecord(event.target.value)}><option value="">Research a new business</option><optgroup label="Leads">{leads.map(row => <option key={"l"+row.id} value={"leads:"+row.id}>{row.name}</option>)}</optgroup><optgroup label="Clients">{clients.map(row => <option key={"c"+row.id} value={"clients:"+row.id}>{row.name}</option>)}</optgroup></select></div>
+        <div className="form-field"><label>Business / company name</label><input value={company} onChange={event => setCompany(event.target.value)} required placeholder="e.g. Innomet Works"/></div>
+        <div className="form-field"><label>Full site address</label><input value={address} onChange={event => setAddress(event.target.value)} required placeholder="Jeedimetla, Hyderabad, Telangana"/></div>
+        <div className="rooftop-submit"><button className="primary-button" type="submit" disabled={busy}>{busy ? <><Activity size={16}/> Researching location…</> : <><Search size={16}/> Inspect rooftop</>}</button><span>Results depend on Google imagery coverage and data freshness.</span></div>
+      </form>
+      {error ? <div className="rooftop-error"><CircleHelp size={16}/>{error}</div> : null}
+    </section>
+    {result ? <div className="rooftop-results">
+      <section className="module-card rooftop-result-card">
+        <div className="rooftop-result-heading"><div><span className="eyebrow">ROOFTOP DETECTION</span><h3>{result.business.name || company}</h3><p>{result.business.address || address}</p></div><span className={"rooftop-status "+(result.solar.status.includes("DETECTED") ? "detected" : "unknown")}>{result.solar.status.replaceAll("_"," ")}</span></div>
+        {result.business.location ? <a className="rooftop-map-link" href={"https://www.google.com/maps/search/?api=1&query="+result.business.location.latitude+","+result.business.location.longitude} target="_blank" rel="noreferrer"><MapPin size={14}/> View matched location in Google Maps <ExternalLink size={13}/></a> : null}
+        <div className="rooftop-metrics">
+          <div><span>Detected solar arrays</span><b>{result.solar.arrayCount ?? "—"}</b></div>
+          <div><span>Roof area</span><b>{result.solar.roofAreaM2 ? Math.round(result.solar.roofAreaM2).toLocaleString("en-IN")+" m²" : "—"}</b></div>
+          <div><span>Max roof potential</span><b>{result.solar.maxPotentialPanels ? result.solar.maxPotentialPanels.toLocaleString("en-IN")+" panels" : "—"}</b></div>
+          <div><span>Imagery quality</span><b>{result.solar.imageryQuality || "Unavailable"}</b></div>
+        </div>
+        <div className="rooftop-dates"><span>Array imagery: <b>{result.solar.captureDate || "Not supplied"}</b></span><span>Building imagery: <b>{result.solar.imageryDate || "Not supplied"}</b></span></div>
+        {result.warnings.map((warning,index)=><p className="rooftop-warning" key={index}><CircleHelp size={14}/>{warning}</p>)}
+      </section>
+      <section className="module-card rooftop-result-card">
+        <div className="card-heading"><div><h3>Business details and CRM comparison</h3><p>Google Places result compared with the selected Panel Pure record.</p></div><ShieldCheck size={20}/></div>
+        {crm ? <>
+          <div className="rooftop-compare">{comparisons.map(item=><div className="rooftop-compare-row" key={item.label}><b>{item.label}</b><span>{item.current || "Not in CRM"}</span><ArrowRight size={14}/><span>{item.found || "Not found"}</span></div>)}</div>
+          <button className="primary-button" onClick={applyCorrections} disabled={applied || !comparisons.some(item=>item.found && item.found!==item.current)}>{applied ? <><Check size={16}/> CRM updated</> : <><Check size={16}/> Apply verified business details</>}</button>
+          <p className="rooftop-footnote">Only details returned by Google are offered as corrections. Review the matched location before applying.</p>
+        </> : <p className="rooftop-footnote">Select a lead or client above to compare and apply business details to its CRM record.</p>}
+        {result.business.phone ? <p className="rooftop-contact"><Phone size={14}/>{result.business.phone}</p> : null}
+        {result.business.website ? <p className="rooftop-contact"><ExternalLink size={14}/><a href={result.business.website} target="_blank" rel="noreferrer">{result.business.website}</a></p> : null}
+      </section>
+    </div> : null}
+    <p className="rooftop-disclaimer">Rooftop detection is based on satellite imagery, not a live camera. A detected-array result confirms imagery-based detection, not current operating status, exact system capacity, panel count or cleaning condition. Always confirm during a site visit.</p>
   </div>;
 }
