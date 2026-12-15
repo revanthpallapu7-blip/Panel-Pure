@@ -705,3 +705,28 @@ tbody tr:hover { background: #fbfdfb; }
 .notes-empty>p{max-width:370px;margin:0 0 5px;color:#89968c;font-size:10px;line-height:1.6}
 @media(max-width:1000px){.notes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.notes-toolbar{align-items:stretch}.notes-search{flex:1;width:auto}.notes-toolbar .primary-button{padding:0 10px}.notes-grid{grid-template-columns:1fr}.note-editor{padding:14px}.note-editor-footer{align-items:flex-start;flex-direction:column}.note-editor-footer>div{width:100%}.note-editor-footer>div button{flex:1}}
+
+
+/* Simple, Apple Notes-inspired writing experience */
+.notes-page{display:flex;min-height:420px;flex-direction:column;gap:14px}
+.notes-toolbar{justify-content:flex-start}
+.notes-search{height:42px;width:min(440px,100%);border-radius:11px;background:#fff}
+.notes-list{overflow:hidden;border:1px solid #e8ede8;border-radius:13px;background:#fff}
+.note-list-row{display:flex;width:100%;min-width:0;align-items:center;gap:12px;padding:15px 17px;border:0;border-bottom:1px solid #eef1ee;background:#fff;text-align:left;cursor:pointer}
+.note-list-row:last-child{border-bottom:0}
+.note-list-row:hover{background:#fafcf9}
+.note-list-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:5px}
+.note-list-copy b{overflow:hidden;color:#293f31;font-size:13px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.note-list-copy span{overflow:hidden;color:#89948b;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.note-list-date{flex-shrink:0;color:#a0aaa2;font-size:10px}
+.note-list-row>svg{flex-shrink:0;color:#a5afa7}
+.note-writing-view{display:flex;min-height:65vh;flex-direction:column;overflow:hidden;border:1px solid #e8ede8;border-radius:13px;background:#fff}
+.note-writing-toolbar{display:flex;align-items:center;gap:12px;padding:13px 17px;border-bottom:1px solid #f0f2f0}
+.note-writing-toolbar>span{margin-left:auto;color:#a0aaa2;font-size:10px}
+.note-back-button,.note-delete-button{display:inline-flex;align-items:center;gap:3px;border:0;background:transparent;color:#376449;font-size:12px;font-weight:650;cursor:pointer}
+.note-delete-button{justify-content:center;width:34px;height:34px;border-radius:8px;color:#9a655e}
+.note-toolbar-spacer{width:34px}
+.note-quick-editor{display:block;width:100%;min-height:60vh;flex:1;resize:vertical;padding:25px 24px;border:0;outline:0;background:#fff;color:#34483a;font:14px/1.8 inherit;white-space:pre-wrap}
+.note-quick-editor::placeholder{color:#a6afa8}
+.notes-empty{min-height:260px}
+@media(max-width:600px){.notes-page{min-height:calc(100vh - 170px)}.notes-toolbar{align-items:center}.note-writing-view{min-height:calc(100vh - 155px);border-radius:10px}.note-quick-editor{min-height:calc(100vh - 220px);padding:20px 17px;font-size:16px}.note-list-row{padding:15px 13px}.note-list-date{font-size:9px}}
