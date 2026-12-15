@@ -730,3 +730,19 @@ tbody tr:hover { background: #fbfdfb; }
 .note-quick-editor::placeholder{color:#a6afa8}
 .notes-empty{min-height:260px}
 @media(max-width:600px){.notes-page{min-height:calc(100vh - 170px)}.notes-toolbar{align-items:center}.note-writing-view{min-height:calc(100vh - 155px);border-radius:10px}.note-quick-editor{min-height:calc(100vh - 220px);padding:20px 17px;font-size:16px}.note-list-row{padding:15px 13px}.note-list-date{font-size:9px}}
+
+
+/* Smart Prospect Assistant review and validation */
+.inbox-preview-edit-list{display:grid;gap:10px;margin:12px 0}
+.inbox-preview-record{padding:13px;border:1px solid #e6ede7;border-radius:10px;background:#fbfdfb}
+.inbox-preview-record-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.inbox-preview-record-heading>b{color:#35513d;font-size:12px}
+.inbox-preview-record-heading>span{max-width:60%;text-align:right;font-size:9px;line-height:1.4}
+.inbox-valid{color:#43805b}.inbox-warning{color:#9b7836}.inbox-duplicate{color:#a65d51}
+.inbox-preview-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.inbox-preview-fields label{display:flex;min-width:0;flex-direction:column;gap:4px}
+.inbox-preview-fields label>span{color:#849188;font-size:9px;font-weight:650}
+.inbox-preview-fields input{width:100%;min-width:0;height:33px;padding:0 8px;border:1px solid #e0e8e1;border-radius:6px;background:#fff;color:#34483a;font-size:10px;outline:0}
+.inbox-preview-fields input:focus{border-color:#83a68a;box-shadow:0 0 0 2px rgba(105,150,117,.1)}
+@media(max-width:900px){.inbox-preview-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.inbox-preview-record-heading{flex-direction:column}.inbox-preview-record-heading>span{max-width:100%;text-align:left}.inbox-preview-fields{grid-template-columns:1fr 1fr}}
