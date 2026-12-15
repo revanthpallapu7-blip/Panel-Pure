@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     const categories=(Array.isArray(body?.categories)?body.categories:[]).filter((x:string)=>["Factories","Warehouses","Petrol bunks","Commercial buildings","Hospitals","Hotels"].includes(x)).slice(0,6);
     if(!categories.length) return NextResponse.json({error:"Select at least one business category."},{status:400});
     const queries=categories.map((category:string)=>"("+category+") "+area+" (rooftop solar OR solar power OR solar panels OR solar plant OR kW OR MW) company contact phone email");
-    const searchResults=await Promise.all(queries.map(async query=>{
+    const searchResults=await Promise.all(queries.map(async (query: string)=>{
       const response=await fetch("https://api.tavily.com/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({api_key:key,query,search_depth:"advanced",topic:"general",max_results:8,include_answer:false,include_raw_content:false}),cache:"no-store"});
       const json=await response.json();
       if(!response.ok) throw new Error(json?.detail||json?.message||"Web search provider error.");
