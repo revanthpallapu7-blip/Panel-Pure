@@ -948,7 +948,7 @@ type RooftopResult = {
   warnings: string[];
 };
 function RooftopIntelligence({ leads, clients, onApply }: { leads: DataRow[]; clients: DataRow[]; onApply: (collection: "leads" | "clients", id: string, updates: Record<string, string | number>) => void }) {
-  const records = [...leads.map(row => ({ ...row, _collection: "leads" as const })), ...clients.map(row => ({ ...row, _collection: "clients" as const }))];
+  const records: (DataRow & { _collection: "leads" | "clients" })[] = [...leads.map(row => ({ ...row, _collection: "leads" as const })), ...clients.map(row => ({ ...row, _collection: "clients" as const }))];
   const [selected, setSelected] = useState("");
   const [company, setCompany] = useState("");
   const [address, setAddress] = useState("");
