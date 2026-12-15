@@ -17,6 +17,7 @@ function normalizeData(value: unknown): AppData {
     operations: safeArray(input.operations) as AppData["operations"],
     finance: safeArray(input.finance) as AppData["finance"],
     tasks: safeArray(input.tasks) as AppData["tasks"],
+    notes: safeArray(input.notes) as AppData["notes"],
     settings: {
       ...emptyData.settings,
       ...(input.settings || {}),
