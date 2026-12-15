@@ -16,7 +16,7 @@ import MobileBottomNav from "@/components/mobile-bottom-nav";
 type ModuleKey =
   | "overview" | "leads" | "coldcalls" | "clients" | "work" | "inspections"
   | "quotations" | "contracts" | "operations" | "finance" | "tasks"
-  | "reports" | "settings" | "links" | "notes" | "rooftop";
+  | "reports" | "settings" | "links" | "notes" | "prospects";
 
 type Field = {
   key: string;
@@ -32,7 +32,7 @@ const navGroups: { title: string; items: { key: ModuleKey; label: string; icon: 
     { key: "overview", label: "Overview", icon: LayoutDashboard },
     { key: "leads", label: "Leads", icon: TrendingUp },
     { key: "coldcalls", label: "Cold call planner", icon: Phone },
-    { key: "rooftop", label: "Rooftop intelligence", icon: MapPin },
+    { key: "prospects", label: "AI Prospect Finder", icon: Search },
     { key: "clients", label: "Clients", icon: Users },
     { key: "work", label: "Work scheduled", icon: CalendarClock },
     { key: "inspections", label: "Inspections", icon: ClipboardCheck },
@@ -67,7 +67,7 @@ const moduleInfo: Record<ModuleKey, { title: string; description: string; collec
   settings: { title: "Settings", description: "Manage your company profile and field team." },
   links: { title: "Links", description: "Quick access to Panel Pure’s website and quotation tracker." },
   notes: { title: "NOTE", description: "Capture ideas, reminders and important business notes in one place." },
-  rooftop: { title: "Rooftop Intelligence", description: "Research rooftop solar installations and compare verified business details with your CRM." }
+  prospects: { title: "AI Solar Prospect Finder", description: "Discover Hyderabad businesses with probable rooftop solar and find their public business contacts." }
 };
 
 const fields: Record<CollectionKey, Field[]> = {
@@ -473,7 +473,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
           {active === "coldcalls" ? <ColdCallPlanner leads={data.leads} view={callView} onView={setCallView} onAdd={() => openAdd("leads")} onEdit={(row) => openEdit("leads", row)} onImport={(rows) => updateData(current => ({ ...current, leads: [...rows, ...current.leads] }))} onDelete={(row) => deleteRow("leads", row.id)} /> : null}
 
           {active === "notes" ? <NotesPanel notes={data.notes} onSave={(note) => updateData((current) => ({ ...current, notes: [note, ...current.notes.filter((item) => item.id !== note.id)] }))} onDelete={(id) => updateData((current) => ({ ...current, notes: current.notes.filter((item) => item.id !== id) }))} /> : null}
-          {active === "rooftop" ? <RooftopIntelligence leads={data.leads} clients={data.clients} onApply={(collectionKey, id, updates) => updateData(current => ({ ...current, [collectionKey]: current[collectionKey].map(row => row.id === id ? { ...row, ...updates } : row) }))} /> : null}
+          {active === "prospects" ? <SolarProspectFinder leads={data.leads} onImport={(rows) => updateData(current => ({ ...current, leads: [...current.leads, ...rows] }))} /> : null}
 
           {active === "work" ? (
             <section className="module-card work-card">
@@ -1026,5 +1026,49 @@ function RooftopIntelligence({ leads, clients, onApply }: { leads: DataRow[]; cl
       </section>
     </div> : null}
     <p className="rooftop-disclaimer">Rooftop detection is based on satellite imagery, not a live camera. A detected-array result confirms imagery-based detection, not current operating status, exact system capacity, panel count or cleaning condition. Always confirm during a site visit.</p>
+  </div>;
+}
+
+
+type SolarProspect = { company: string; category: string; address: string; phone: string; email: string; website: string; contact: string; solarEvidence: string; confidence: number; reasons: string[]; sources: { title: string; url: string; snippet: string }[]; duplicate: boolean; selected: boolean };
+function SolarProspectFinder({ leads, onImport }: { leads: DataRow[]; onImport: (rows: DataRow[]) => void }) {
+  const [busy,setBusy]=useState(false), [error,setError]=useState(""), [results,setResults]=useState<SolarProspect[]>([]);
+  const [categories,setCategories]=useState(["Factories","Warehouses","Petrol bunks","Commercial buildings","Hospitals","Hotels"]);
+  const [status,setStatus]=useState("");
+  const [query,setQuery]=useState("Hyderabad");
+  const [imported,setImported]=useState(false);
+  const duplicateKey=(name:string)=>name.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const existing=new Set(leads.map(row=>duplicateKey(String(row.name||""))));
+  async function discover(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");setResults([]);setImported(false);try{
+    const response=await fetch("/api/prospect-finder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({area:query,categories})});
+    const body=await response.json();if(!response.ok)throw new Error(body.error||"Prospect search failed.");
+    setResults((body.prospects||[]).map((p:SolarProspect)=>({...p,duplicate:existing.has(duplicateKey(p.company)),selected:!existing.has(duplicateKey(p.company))})));
+    setStatus(body.status||"");
+  }catch(err){setError(err instanceof Error?err.message:"Search failed.");}finally{setBusy(false);}}
+  function toggle(index:number){setResults(old=>old.map((p,i)=>i===index?{...p,selected:!p.selected}:p));}
+  function importSelected(){const rows=results.filter(p=>p.selected&&!p.duplicate).map(p=>({id:makeId(),name:p.company,site:p.address,phone:p.phone,email:p.email,contactPerson:p.contact,source:"AI Prospect Finder",status:"New",notes:"Solar evidence: "+p.solarEvidence+" | Confidence: "+p.confidence+"% | Sources: "+p.sources.map(x=>x.url).join(" ; ")}));if(rows.length){onImport(rows);setImported(true);setResults(old=>old.map(p=>({...p,selected:false})));}}
+  return <div className="prospect-page">
+    <section className="module-card prospect-search-card">
+      <div className="prospect-top"><div><span className="eyebrow">PANEL PURE INTELLIGENCE</span><h3>Find businesses with rooftop solar</h3><p>Search public business listings, company websites, news and project announcements.</p></div><div className="prospect-symbol"><Search size={22}/></div></div>
+      <form onSubmit={discover}>
+        <div className="form-field"><label>Search area</label><input value={query} onChange={e=>setQuery(e.target.value)} required/></div>
+        <div className="prospect-categories"><label>Business categories</label><div>{["Factories","Warehouses","Petrol bunks","Commercial buildings","Hospitals","Hotels"].map(c=><label className="prospect-chip" key={c}><input type="checkbox" checked={categories.includes(c)} onChange={e=>setCategories(old=>e.target.checked?[...old,c]:old.filter(x=>x!==c))}/>{c}</label>)}</div></div>
+        <div className="prospect-actions"><button className="primary-button" type="submit" disabled={busy||!categories.length}>{busy?<><Activity size={16}/> Searching public sources…</>:<><Search size={16}/> Find solar prospects</>}</button><span>Qualification: confirmed or probable rooftop solar evidence</span></div>
+      </form>
+      {error?<p className="rooftop-error">{error}</p>:null}
+      {status?<p className="prospect-status">{status}</p>:null}
+    </section>
+    {results.length>0?<section className="module-card prospect-results-card">
+      <div className="prospect-results-heading"><div><h3>{results.length} prospects discovered</h3><p>Review evidence and select records to import. Existing CRM matches are flagged.</p></div><button className="primary-button" onClick={importSelected} disabled={!results.some(p=>p.selected&&!p.duplicate)||imported}>{imported?"Imported":"Import selected to Leads"}</button></div>
+      <div className="prospect-list">{results.map((p,i)=><article className="prospect-record" key={p.company+i}>
+        <div className="prospect-record-head"><label><input type="checkbox" checked={p.selected&&!p.duplicate} disabled={p.duplicate} onChange={()=>toggle(i)}/><span><b>{p.company}</b><small>{p.category} · {p.address||"Address not found"}</small></span></label><span className={"prospect-score "+(p.confidence>=75?"high":p.confidence>=45?"medium":"low")}>{p.confidence}% match</span></div>
+        {p.duplicate?<p className="prospect-duplicate">Already exists in Panel Pure Leads — not importable.</p>:null}
+        <div className="prospect-contact-grid"><span><b>Phone</b>{p.phone||"Not found"}</span><span><b>Email</b>{p.email||"Not found"}</span><span><b>Website</b>{p.website?<a href={p.website} target="_blank" rel="noreferrer">Open website</a>:"Not found"}</span><span><b>Contact</b>{p.contact||"Not publicly found"}</span></div>
+        <p className="prospect-evidence"><b>Solar evidence:</b> {p.solarEvidence||"No direct solar evidence found; probable prospect based on business type only."}</p>
+        {p.reasons.length?<p className="prospect-reasons">{p.reasons.join(" · ")}</p>:null}
+        <div className="prospect-sources">{p.sources.map((src,j)=><a key={j} href={src.url} target="_blank" rel="noreferrer">{src.title||new URL(src.url).hostname} ↗</a>)}</div>
+      </article>)}</div>
+    </section>:null}
+    <p className="rooftop-disclaimer">Public-source research is indicative, not proof of an active solar installation. Contact details are included only when found in returned public sources. Verify the business and solar evidence before outreach.</p>
   </div>;
 }
