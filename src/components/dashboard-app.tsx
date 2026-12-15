@@ -5,7 +5,7 @@ import {
   CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight,
   CircleHelp, ClipboardCheck, Clock3, ExternalLink, FileText, Filter, FolderKanban, Gauge,
   HandCoins, LayoutDashboard, ListChecks, LogOut, Menu, MoreHorizontal,
-  Plus, Search, Settings, ShieldCheck, SunMedium, Users, Wallet, Wrench,
+  Plus, Search, Settings, ShieldCheck, SunMedium, StickyNote, Users, Wallet, Wrench,
   X, Download, MapPin, Phone, Mail, PanelTop, Building2, CalendarClock,
   ClipboardList, TrendingUp, UserRound, CircleDollarSign, BriefcaseBusiness, Link2
 } from "lucide-react";
@@ -16,7 +16,7 @@ import MobileBottomNav from "@/components/mobile-bottom-nav";
 type ModuleKey =
   | "overview" | "leads" | "coldcalls" | "clients" | "work" | "inspections"
   | "quotations" | "contracts" | "operations" | "finance" | "tasks"
-  | "reports" | "settings" | "links";
+  | "reports" | "settings" | "links" | "notes";
 
 type Field = {
   key: string;
@@ -34,7 +34,8 @@ const navGroups: { title: string; items: { key: ModuleKey; label: string; icon: 
     { key: "coldcalls", label: "Cold call planner", icon: Phone },
     { key: "clients", label: "Clients", icon: Users },
     { key: "work", label: "Work scheduled", icon: CalendarClock },
-    { key: "inspections", label: "Inspections", icon: ClipboardCheck }
+    { key: "inspections", label: "Inspections", icon: ClipboardCheck },
+    { key: "notes", label: "NOTE", icon: StickyNote }
   ]},
   { title: "MANAGEMENT", items: [
     { key: "quotations", label: "Quotation tracker", icon: FileText },
@@ -63,7 +64,8 @@ const moduleInfo: Record<ModuleKey, { title: string; description: string; collec
   tasks: { title: "Tasks", description: "Keep follow-ups and internal actions moving.", collection: "tasks", action: "Add task" },
   reports: { title: "Reports", description: "Review performance and export your business records." },
   settings: { title: "Settings", description: "Manage your company profile and field team." },
-  links: { title: "Links", description: "Quick access to Panel Pure’s website and quotation tracker." }
+  links: { title: "Links", description: "Quick access to Panel Pure’s website and quotation tracker." },
+  notes: { title: "NOTE", description: "Capture ideas, reminders and important business notes in one place." }
 };
 
 const fields: Record<CollectionKey, Field[]> = {
@@ -468,6 +470,8 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
 
           {active === "coldcalls" ? <ColdCallPlanner leads={data.leads} view={callView} onView={setCallView} onAdd={() => openAdd("leads")} onEdit={(row) => openEdit("leads", row)} onImport={(rows) => updateData(current => ({ ...current, leads: [...rows, ...current.leads] }))} onDelete={(row) => deleteRow("leads", row.id)} /> : null}
 
+          {active === "notes" ? <NotesPanel notes={data.notes} onSave={(note) => updateData((current) => ({ ...current, notes: [note, ...current.notes.filter((item) => item.id !== note.id)] }))} onDelete={(id) => updateData((current) => ({ ...current, notes: current.notes.filter((item) => item.id !== id) }))} /> : null}
+
           {active === "work" ? (
             <section className="module-card work-card">
               <div className="work-tabs">
@@ -817,4 +821,41 @@ function Reports({ data, onExport }: { data: AppData; onExport: (key: Collection
     <div className="metric-card"><div className="metric-top"><span>Client records</span><div className="metric-icon metric-blue"><Users size={18} /></div></div><div className="metric-value">{data.clients.length}</div><div className="metric-note">All customer records</div></div>
     <div className="metric-card"><div className="metric-top"><span>Finance entries</span><div className="metric-icon metric-purple"><Wallet size={18} /></div></div><div className="metric-value">{data.finance.length}</div><div className="metric-note">All finance entries</div></div>
   </div><section className="module-card export-card"><div className="card-heading"><div><h3>Export business data</h3><p>Download your records as CSV files for analysis or backup.</p></div><Download size={20} /></div><div className="export-list">{collections.map((item) => <div className="export-row" key={item.key}><div className="export-icon"><FileText size={17} /></div><div className="export-label"><b>{item.title}</b><span>{item.detail}</span></div><span className="export-count">{data[item.key].length} records</span><button className="secondary-button" onClick={() => onExport(item.key)}><Download size={15} /> CSV</button></div>)}</div></section></div>;
+}
+
+
+function NotesPanel({ notes, onSave, onDelete }: { notes: DataRow[]; onSave: (note: DataRow) => void; onDelete: (id: string) => void }) {
+  const [search, setSearch] = useState("");
+  const [draft, setDraft] = useState<{ id: string; title: string; content: string } | null>(null);
+  const filtered = notes.filter((note) => [note.title, note.content].some((value) => String(value || "").toLowerCase().includes(search.trim().toLowerCase())));
+  function startNew() { setDraft({ id: "", title: "", content: "" }); }
+  function edit(note: DataRow) { setDraft({ id: note.id, title: String(note.title || ""), content: String(note.content || "") }); }
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft || !draft.title.trim() || !draft.content.trim()) return;
+    const existing = notes.find((note) => note.id === draft.id);
+    const now = new Date().toISOString();
+    onSave({ id: draft.id || makeId(), title: draft.title.trim(), content: draft.content.trim(), createdAt: existing?.createdAt || now, updatedAt: now });
+    setDraft(null);
+  }
+  return <div className="notes-page">
+    <div className="notes-toolbar">
+      <div className="notes-search"><Search size={16}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search your notes..."/></div>
+      <button className="primary-button" onClick={startNew}><Plus size={16}/> New note</button>
+    </div>
+    {draft ? <form className="module-card note-editor" onSubmit={submit}>
+      <div className="note-editor-heading"><div><span className="eyebrow">{draft.id ? "EDIT NOTE" : "NEW NOTE"}</span><h3>{draft.id ? "Update your note" : "Write a note"}</h3></div><button type="button" className="icon-button" onClick={() => setDraft(null)} aria-label="Close note editor"><X size={18}/></button></div>
+      <label className="note-field-label">Title</label>
+      <input className="note-title-input" autoFocus value={draft.title} onChange={(event) => setDraft((current) => current ? { ...current, title: event.target.value } : current)} placeholder="Give your note a title..." maxLength={120} required/>
+      <label className="note-field-label">Note</label>
+      <textarea className="note-content-input" value={draft.content} onChange={(event) => setDraft((current) => current ? { ...current, content: event.target.value } : current)} placeholder="Write your thoughts, reminders, ideas or meeting notes..." rows={7} required/>
+      <div className="note-editor-footer"><span>Notes save automatically after you click Save note.</span><div><button type="button" className="secondary-button" onClick={() => setDraft(null)}>Cancel</button><button type="submit" className="primary-button"><Check size={15}/> Save note</button></div></div>
+    </form> : null}
+    {filtered.length ? <div className="notes-grid">{filtered.map((note) => <article className="note-card" key={note.id}>
+      <div className="note-card-top"><span className="note-card-icon"><StickyNote size={16}/></span><div className="note-card-actions"><button className="icon-button" title="Edit note" aria-label="Edit note" onClick={() => edit(note)}><MoreHorizontal size={17}/></button><button className="delete-text-action" title="Delete note" onClick={() => { if (window.confirm("Delete this note? This cannot be undone.")) onDelete(note.id); }}><X size={13}/> Delete</button></div></div>
+      <h3>{String(note.title || "Untitled note")}</h3>
+      <p>{String(note.content || "")}</p>
+      <div className="note-card-date">Updated {shortDate(note.updatedAt || note.createdAt)}</div>
+    </article>)}</div> : <div className="module-card notes-empty"><div className="empty-icon"><StickyNote size={22}/></div><b>{search ? "No notes found" : "Your notes start here"}</b><p>{search ? "Try another search term." : "Save ideas, meeting takeaways, client reminders and anything you want to remember."}</p>{!search ? <button className="primary-button" onClick={startNew}><Plus size={16}/> Create your first note</button> : null}</div>}
+  </div>;
 }
