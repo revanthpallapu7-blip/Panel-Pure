@@ -789,3 +789,40 @@ tbody tr:hover { background: #fbfdfb; }
 .rooftop-confirm{display:flex;align-items:flex-start;gap:8px;margin:12px 0;color:#748278;font-size:10px;line-height:1.5}
 .rooftop-confirm input{margin:1px 0 0;accent-color:#315d40}
 .rooftop-page .primary-button:disabled{opacity:.5;cursor:not-allowed}
+
+/* AI Solar Prospect Finder */
+.prospect-page{display:grid;gap:16px}
+.prospect-search-card,.prospect-results-card{padding:20px}
+.prospect-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.prospect-top h3,.prospect-results-heading h3{margin:4px 0;color:#294634;font-size:16px}
+.prospect-top p,.prospect-results-heading p{margin:0;color:#8a968d;font-size:10px;line-height:1.6}
+.prospect-symbol{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:#edf4ee;color:#456d4e}
+.prospect-search-card form{display:grid;gap:15px}
+.prospect-categories>label{display:block;margin-bottom:8px;color:#53665a;font-size:10px;font-weight:700}
+.prospect-categories>div{display:flex;flex-wrap:wrap;gap:8px}
+.prospect-chip{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #e6ece6;border-radius:20px;color:#617166;font-size:10px}
+.prospect-chip input{accent-color:#456d4e}
+.prospect-actions{display:flex;align-items:center;gap:12px}
+.prospect-actions>span,.prospect-status{color:#89968c;font-size:10px}
+.prospect-status{margin:12px 0 0;line-height:1.6}
+.prospect-results-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.prospect-list{display:grid;gap:10px}
+.prospect-record{padding:14px;border:1px solid #e8eee8;border-radius:11px;background:#fcfdfc}
+.prospect-record-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.prospect-record-head>label{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.prospect-record-head input{margin-top:3px;accent-color:#456d4e}
+.prospect-record-head b{display:block;color:#304c38;font-size:12px}
+.prospect-record-head small{display:block;margin-top:4px;color:#89958c;font-size:9px}
+.prospect-score{flex-shrink:0;padding:6px 8px;border-radius:16px;font-size:9px;font-weight:800}
+.prospect-score.high{background:#eaf4ec;color:#477d53}.prospect-score.medium{background:#f8f2e6;color:#96743b}.prospect-score.low{background:#f3eeee;color:#946c61}
+.prospect-duplicate{margin:9px 0 0;color:#a26956;font-size:9px}
+.prospect-contact-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:13px 0}
+.prospect-contact-grid span{min-width:0;overflow-wrap:anywhere;color:#69786d;font-size:9px}
+.prospect-contact-grid b{display:block;margin-bottom:4px;color:#98a198;font-size:8px;text-transform:uppercase;letter-spacing:.05em}
+.prospect-contact-grid a,.prospect-sources a{color:#52795b;text-decoration:none}
+.prospect-evidence{margin:8px 0;color:#5d7062;font-size:10px;line-height:1.6}
+.prospect-evidence b{color:#395b43}
+.prospect-reasons{margin:0 0 9px;color:#98a097;font-size:9px;line-height:1.5}
+.prospect-sources{display:flex;flex-wrap:wrap;gap:8px}
+.prospect-sources a{padding:6px 8px;border:1px solid #e6ede6;border-radius:6px;font-size:9px}
+@media(max-width:700px){.prospect-search-card,.prospect-results-card{padding:14px}.prospect-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.prospect-actions,.prospect-results-heading{align-items:flex-start;flex-direction:column}}
