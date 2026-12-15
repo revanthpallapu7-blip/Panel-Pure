@@ -956,14 +956,15 @@ function RooftopIntelligence({ leads, clients, onApply }: { leads: DataRow[]; cl
   const [error, setError] = useState("");
   const [result, setResult] = useState<RooftopResult | null>(null);
   const [applied, setApplied] = useState(false);
+  const [confirmedMatch, setConfirmedMatch] = useState(false);
   const selectedRecord = records.find(row => row._collection + ":" + row.id === selected);
   function chooseRecord(value: string) {
-    setSelected(value); setResult(null); setApplied(false); setError("");
+    setSelected(value); setResult(null); setApplied(false); setConfirmedMatch(false); setError("");
     const row = records.find(item => item._collection + ":" + item.id === value);
     if (row) { setCompany(String(row.name || "")); setAddress(String(row.site || row.address || "")); }
   }
   async function inspect(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setResult(null); setApplied(false);
+    event.preventDefault(); setBusy(true); setError(""); setResult(null); setApplied(false); setConfirmedMatch(false);
     try {
       const response = await fetch("/api/rooftop-intelligence", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ company, address }) });
       const body = await response.json();
@@ -1016,7 +1017,8 @@ function RooftopIntelligence({ leads, clients, onApply }: { leads: DataRow[]; cl
         <div className="card-heading"><div><h3>Business details and CRM comparison</h3><p>Google Places result compared with the selected Panel Pure record.</p></div><ShieldCheck size={20}/></div>
         {crm ? <>
           <div className="rooftop-compare">{comparisons.map(item=><div className="rooftop-compare-row" key={item.label}><b>{item.label}</b><span>{item.current || "Not in CRM"}</span><ArrowRight size={14}/><span>{item.found || "Not found"}</span></div>)}</div>
-          <button className="primary-button" onClick={applyCorrections} disabled={applied || !comparisons.some(item=>item.found && item.found!==item.current)}>{applied ? <><Check size={16}/> CRM updated</> : <><Check size={16}/> Apply verified business details</>}</button>
+          <label className="rooftop-confirm"><input type="checkbox" checked={confirmedMatch} onChange={event=>setConfirmedMatch(event.target.checked)}/> I checked the map pin and confirm this is the client’s correct business location.</label>
+          <button className="primary-button" onClick={applyCorrections} disabled={applied || !confirmedMatch || !comparisons.some(item=>item.found && item.found!==item.current)}>{applied ? <><Check size={16}/> CRM updated</> : <><Check size={16}/> Apply verified business details</>}</button>
           <p className="rooftop-footnote">Only details returned by Google are offered as corrections. Review the matched location before applying.</p>
         </> : <p className="rooftop-footnote">Select a lead or client above to compare and apply business details to its CRM record.</p>}
         {result.business.phone ? <p className="rooftop-contact"><Phone size={14}/>{result.business.phone}</p> : null}
