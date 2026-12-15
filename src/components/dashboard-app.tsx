@@ -826,36 +826,46 @@ function Reports({ data, onExport }: { data: AppData; onExport: (key: Collection
 
 function NotesPanel({ notes, onSave, onDelete }: { notes: DataRow[]; onSave: (note: DataRow) => void; onDelete: (id: string) => void }) {
   const [search, setSearch] = useState("");
-  const [draft, setDraft] = useState<{ id: string; title: string; content: string } | null>(null);
+  const [draft, setDraft] = useState<{ id: string; text: string; createdAt: string } | null>(null);
   const filtered = notes.filter((note) => [note.title, note.content].some((value) => String(value || "").toLowerCase().includes(search.trim().toLowerCase())));
-  function startNew() { setDraft({ id: "", title: "", content: "" }); }
-  function edit(note: DataRow) { setDraft({ id: note.id, title: String(note.title || ""), content: String(note.content || "") }); }
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!draft || !draft.title.trim() || !draft.content.trim()) return;
-    const existing = notes.find((note) => note.id === draft.id);
+  function startNew() { setDraft({ id: "", text: "", createdAt: new Date().toISOString() }); }
+  function edit(note: DataRow) {
+    const title = String(note.title || "");
+    const content = String(note.content || "");
+    setDraft({ id: note.id, text: content && content !== title ? title + "\n" + content : title || content, createdAt: String(note.createdAt || new Date().toISOString()) });
+  }
+  function updateText(text: string) {
+    if (!draft) return;
+    setDraft({ ...draft, text });
+    if (!text.trim()) {
+      if (draft.id) onDelete(draft.id);
+      return;
+    }
+    const lines = text.split("\n");
+    const title = lines[0].trim().slice(0, 120) || "New note";
+    const content = lines.slice(1).join("\n").trim();
     const now = new Date().toISOString();
-    onSave({ id: draft.id || makeId(), title: draft.title.trim(), content: draft.content.trim(), createdAt: existing?.createdAt || now, updatedAt: now });
-    setDraft(null);
+    onSave({ id: draft.id || makeId(), title, content, createdAt: draft.createdAt, updatedAt: now });
+    if (!draft.id) setDraft((current) => current ? { ...current, id: notes.find((note) => note.title === title && note.updatedAt === now)?.id || "" } : current);
   }
   return <div className="notes-page">
-    <div className="notes-toolbar">
-      <div className="notes-search"><Search size={16}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search your notes..."/></div>
-      <button className="primary-button" onClick={startNew}><Plus size={16}/> New note</button>
-    </div>
-    {draft ? <form className="module-card note-editor" onSubmit={submit}>
-      <div className="note-editor-heading"><div><span className="eyebrow">{draft.id ? "EDIT NOTE" : "NEW NOTE"}</span><h3>{draft.id ? "Update your note" : "Write a note"}</h3></div><button type="button" className="icon-button" onClick={() => setDraft(null)} aria-label="Close note editor"><X size={18}/></button></div>
-      <label className="note-field-label">Title</label>
-      <input className="note-title-input" autoFocus value={draft.title} onChange={(event) => setDraft((current) => current ? { ...current, title: event.target.value } : current)} placeholder="Give your note a title..." maxLength={120} required/>
-      <label className="note-field-label">Note</label>
-      <textarea className="note-content-input" value={draft.content} onChange={(event) => setDraft((current) => current ? { ...current, content: event.target.value } : current)} placeholder="Write your thoughts, reminders, ideas or meeting notes..." rows={7} required/>
-      <div className="note-editor-footer"><span>Notes save automatically after you click Save note.</span><div><button type="button" className="secondary-button" onClick={() => setDraft(null)}>Cancel</button><button type="submit" className="primary-button"><Check size={15}/> Save note</button></div></div>
-    </form> : null}
-    {filtered.length ? <div className="notes-grid">{filtered.map((note) => <article className="note-card" key={note.id}>
-      <div className="note-card-top"><span className="note-card-icon"><StickyNote size={16}/></span><div className="note-card-actions"><button className="icon-button" title="Edit note" aria-label="Edit note" onClick={() => edit(note)}><MoreHorizontal size={17}/></button><button className="delete-text-action" title="Delete note" onClick={() => { if (window.confirm("Delete this note? This cannot be undone.")) onDelete(note.id); }}><X size={13}/> Delete</button></div></div>
-      <h3>{String(note.title || "Untitled note")}</h3>
-      <p>{String(note.content || "")}</p>
-      <div className="note-card-date">Updated {shortDate(note.updatedAt || note.createdAt)}</div>
-    </article>)}</div> : <div className="module-card notes-empty"><div className="empty-icon"><StickyNote size={22}/></div><b>{search ? "No notes found" : "Your notes start here"}</b><p>{search ? "Try another search term." : "Save ideas, meeting takeaways, client reminders and anything you want to remember."}</p>{!search ? <button className="primary-button" onClick={startNew}><Plus size={16}/> Create your first note</button> : null}</div>}
+    {draft ? <section className="note-writing-view">
+      <div className="note-writing-toolbar">
+        <button type="button" className="note-back-button" onClick={() => setDraft(null)}><ChevronLeft size={19}/> Notes</button>
+        <span>Saved automatically</span>
+        {draft.id ? <button type="button" className="note-delete-button" aria-label="Delete note" onClick={() => { if (window.confirm("Delete this note?")) { onDelete(draft.id); setDraft(null); } }}><X size={17}/></button> : <span className="note-toolbar-spacer"/>}
+      </div>
+      <textarea className="note-quick-editor" autoFocus value={draft.text} onChange={(event) => updateText(event.target.value)} placeholder="Start writing..." />
+    </section> : <>
+      <div className="notes-toolbar">
+        <div className="notes-search"><Search size={16}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search notes"/></div>
+        <button className="primary-button" onClick={startNew}><Plus size={16}/> New note</button>
+      </div>
+      {filtered.length ? <div className="notes-list">{filtered.map((note) => <button type="button" className="note-list-row" key={note.id} onClick={() => edit(note)}>
+        <span className="note-list-copy"><b>{String(note.title || "New note")}</b><span>{String(note.content || note.title || "").replace(/\s+/g, " ").slice(0, 120)}</span></span>
+        <span className="note-list-date">{shortDate(note.updatedAt || note.createdAt)}</span>
+        <ChevronRight size={16}/>
+      </button>)}</div> : <div className="module-card notes-empty"><div className="empty-icon"><StickyNote size={22}/></div><b>{search ? "No notes found" : "No Notes"}</b><p>{search ? "Try another search." : "Tap New note and start writing."}</p></div>}
+    </>}
   </div>;
 }
