@@ -1001,7 +1001,7 @@ function RooftopIntelligence({ leads, clients, onApply }: { leads: DataRow[]; cl
     </section>
     {result ? <div className="rooftop-results">
       <section className="module-card rooftop-result-card">
-        <div className="rooftop-result-heading"><div><span className="eyebrow">ROOFTOP DETECTION</span><h3>{result.business.name || company}</h3><p>{result.business.address || address}</p></div><span className={"rooftop-status "+(result.solar.status.includes("DETECTED") ? "detected" : "unknown")}>{result.solar.status.replaceAll("_"," ")}</span></div>
+        <div className="rooftop-result-heading"><div><span className="eyebrow">ROOFTOP DETECTION</span><h3>{result.business.name || company}</h3><p>{result.business.address || address}</p></div><span className={"rooftop-status "+(result.solar.status === "DETECTION_STATUS_ARRAYS_DETECTED" ? "detected" : "unknown")}>{result.solar.status.replace(/_/g," ")}</span></div>
         {result.business.location ? <a className="rooftop-map-link" href={"https://www.google.com/maps/search/?api=1&query="+result.business.location.latitude+","+result.business.location.longitude} target="_blank" rel="noreferrer"><MapPin size={14}/> View matched location in Google Maps <ExternalLink size={13}/></a> : null}
         <div className="rooftop-metrics">
           <div><span>Detected solar arrays</span><b>{result.solar.arrayCount ?? "—"}</b></div>
