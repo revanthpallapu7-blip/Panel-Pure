@@ -574,83 +574,136 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
 
 
 
-type ImportedProspect = { name: string; site: string; contactPerson: string; phone: string; email: string; notes: string };
+type ImportedProspect = { name: string; site: string; contactPerson: string; designation: string; phone: string; email: string; capacity: string; notes: string };
+type ProspectField = keyof ImportedProspect;
 function parseProspectText(raw: string): ImportedProspect[] {
   const clean = raw.replace(/^\uFEFF/, "").trim();
   if (!clean) return [];
-  const aliases: Record<string, keyof ImportedProspect> = {
-    company: "name", "company name": "name", client: "name", "client name": "name", business: "name", name: "name",
-    location: "site", site: "site", address: "site", area: "site",
-    contact: "contactPerson", "contact person": "contactPerson", person: "contactPerson", "contact name": "contactPerson",
-    phone: "phone", mobile: "phone", "contact number": "phone", "phone number": "phone", number: "phone", tel: "phone",
-    email: "email", "e-mail": "email", notes: "notes", remarks: "notes"
+  const empty = (): ImportedProspect => ({ name: "", site: "", contactPerson: "", designation: "", phone: "", email: "", capacity: "", notes: "" });
+  const normalize = (value: string) => value.toLowerCase().replace(/[_-]+/g, " ").replace(/[^\w\s]/g, " ").replace(/\s+/g, " ").trim();
+  const aliases: Record<string, ProspectField> = {
+    company: "name", "company name": "name", client: "name", "client name": "name", business: "name", name: "name", prospect: "name", organisation: "name", organization: "name",
+    location: "site", site: "site", address: "site", area: "site", city: "site", "site location": "site", "company location": "site", "plant location": "site",
+    contact: "contactPerson", "contact person": "contactPerson", person: "contactPerson", "contact name": "contactPerson", "person name": "contactPerson", "point of contact": "contactPerson", poc: "contactPerson",
+    designation: "designation", role: "designation", title: "designation", department: "designation", "job title": "designation",
+    phone: "phone", mobile: "phone", "contact number": "phone", "phone number": "phone", number: "phone", tel: "phone", telephone: "phone", whatsapp: "phone",
+    email: "email", "e mail": "email", mail: "email",
+    capacity: "capacity", "solar capacity": "capacity", "plant capacity": "capacity", "system size": "capacity", "installed capacity": "capacity", kw: "capacity", mw: "capacity",
+    notes: "notes", remarks: "notes", details: "notes", requirement: "notes"
   };
-  const empty = (): ImportedProspect => ({ name: "", site: "", contactPerson: "", phone: "", email: "", notes: "" });
-  const normalizeHeader = (value: string) => value.trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
-  const splitRow = (line: string, delimiter: string) => line.split(delimiter).map(value => value.trim().replace(/^["']|["']$/g, ""));
+  const splitDelimited = (line: string, delimiter: string) => {
+    const cells: string[] = []; let cell = ""; let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"' && line[i + 1] === '"' && quoted) { cell += '"'; i++; }
+      else if (ch === '"') quoted = !quoted;
+      else if (ch === delimiter && !quoted) { cells.push(cell.trim()); cell = ""; }
+      else cell += ch;
+    }
+    cells.push(cell.trim());
+    return cells.map(value => value.replace(/^"|"$/g, "").trim());
+  };
   const lines = clean.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const delimiter = lines[0].includes("\t") ? "\t" : lines[0].includes("|") ? "|" : lines[0].includes(",") ? "," : "";
-  const firstCells = delimiter ? splitRow(lines[0], delimiter).map(normalizeHeader) : [];
-  const hasHeader = firstCells.some(cell => Boolean(aliases[cell]));
-  if (hasHeader && delimiter) {
-    const headers = firstCells.map(cell => aliases[cell]);
-    return lines.slice(1).map(line => {
-      const values = splitRow(line, delimiter);
-      const row = empty();
-      headers.forEach((key, index) => { if (key && values[index]) row[key] = values[index]; });
-      return row;
-    }).filter(row => row.name);
-  }
-  const rowLike = delimiter && lines.every(line => line.includes(delimiter));
-  if (rowLike) {
-    return lines.map(line => {
-      const values = splitRow(line, delimiter);
-      const row = empty();
-      row.name = values[0] || "";
-      row.site = values[1] || "";
-      row.contactPerson = values[2] || "";
-      row.phone = values[3] || "";
-      row.email = values[4] || "";
-      return row;
-    }).filter(row => row.name);
+  const firstDelimiter = lines[0].includes("\t") ? "\t" : lines[0].includes("|") ? "|" : lines[0].includes(",") ? "," : "";
+  if (firstDelimiter) {
+    const headers = splitDelimited(lines[0], firstDelimiter).map(value => aliases[normalize(value)]);
+    if (headers.some(Boolean)) {
+      return lines.slice(1).map(line => {
+        const values = splitDelimited(line, firstDelimiter); const row = empty();
+        headers.forEach((key, index) => { if (key && values[index]) row[key] = values[index]; });
+        return row;
+      }).filter(row => row.name);
+    }
+    if (lines.every(line => line.includes(firstDelimiter))) {
+      return lines.map(line => {
+        const values = splitDelimited(line, firstDelimiter); const row = empty();
+        row.name = values[0] || ""; row.site = values[1] || ""; row.contactPerson = values[2] || "";
+        row.phone = values[3] || ""; row.email = values[4] || ""; row.capacity = values[5] || "";
+        return row;
+      }).filter(row => row.name);
+    }
   }
   const blocks = clean.split(/\n\s*\n/).map(block => block.trim()).filter(Boolean);
-  return blocks.map(block => {
-    const row = empty();
-    const plain: string[] = [];
-    for (const original of block.split(/\r?\n/).map(value => value.trim()).filter(Boolean)) {
-      const labelled = original.match(/^([^:]+):\s*(.*)$/);
+  const records: ImportedProspect[] = [];
+  for (const block of blocks) {
+    const row = empty(); const extra: string[] = [];
+    for (const line of block.split(/\r?\n/).map(value => value.trim()).filter(Boolean)) {
+      const labelled = line.match(/^([^:：-]{2,35})\s*[:：-]\s*(.*)$/);
       if (labelled) {
-        const key = aliases[normalizeHeader(labelled[1])];
-        if (key && labelled[2]) { row[key] = labelled[2].trim(); continue; }
+        const key = aliases[normalize(labelled[1])];
+        if (key && labelled[2].trim()) { row[key] = labelled[2].trim(); continue; }
       }
-      const phone = original.match(/(?:\+?\d[\d\s().-]{7,}\d)/);
-      if (phone && !row.phone) {
-        row.phone = phone[0].trim();
-        const remainder = original.replace(phone[0], "").replace(/^[\s,|–-]+|[\s,|–-]+$/g, "").trim();
-        if (remainder) plain.push(remainder);
-      } else {
-        plain.push(original);
-      }
+      const email = line.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+      if (email && !row.email) row.email = email[0];
+      const phone = line.match(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/);
+      if (phone && !row.phone) row.phone = phone[0].trim();
+      const capacity = line.match(/\b\d+(?:\.\d+)?\s*(?:kW|kWp|MW|MWp)\b/i);
+      if (capacity && !row.capacity) row.capacity = capacity[0];
+      const location = line.match(/(?:located\s+(?:at|in)|location\s+is|based\s+in|site\s+at)\s+(.+)/i);
+      if (location && !row.site) row.site = location[1].trim().replace(/[.;,]+$/, "");
+      const designation = line.match(/\b(manager|director|owner|proprietor|supervisor|engineer|head|procurement|maintenance|admin(?:istrator)?)\b/i);
+      if (designation && !row.designation) row.designation = line.trim();
+      let remainder = line;
+      if (email) remainder = remainder.replace(email[0], "");
+      if (phone) remainder = remainder.replace(phone[0], "");
+      if (capacity) remainder = remainder.replace(capacity[0], "");
+      if (location) remainder = remainder.replace(location[0], "");
+      remainder = remainder.replace(/^[\s,|–-]+|[\s,|–-]+$/g, "").trim();
+      if (remainder && !labelled) extra.push(remainder);
     }
-    if (!row.name && plain.length) row.name = plain.shift() || "";
-    if (!row.site && plain.length) row.site = plain.shift() || "";
-    if (!row.contactPerson && plain.length) row.contactPerson = plain.shift() || "";
-    if (!row.phone && plain.length) {
-      const phoneIndex = plain.findIndex(value => /(?:\+?\d[\d\s().-]{7,}\d)/.test(value));
-      if (phoneIndex >= 0) row.phone = plain.splice(phoneIndex, 1)[0];
+    if (!row.name && extra.length) row.name = extra.shift() || "";
+    if (!row.site && extra.length) row.site = extra.shift() || "";
+    if (!row.contactPerson && extra.length) {
+      const possiblePerson = extra.findIndex(value => /\b(mr|mrs|ms|dr)\.?\s+[A-Z]/i.test(value) || /^[A-Z][a-z]+\s+[A-Z][a-z]+$/.test(value));
+      if (possiblePerson >= 0) row.contactPerson = extra.splice(possiblePerson, 1)[0];
     }
-    if (!row.notes && plain.length) row.notes = plain.join(" · ");
-    return row;
-  }).filter(row => row.name);
+    if (!row.notes && extra.length) row.notes = extra.join(" · ");
+    if (row.name) records.push(row);
+  }
+  return records;
+}
+function normalizePhone(value: unknown) {
+  let digits = String(value || "").replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+function prospectDuplicate(row: ImportedProspect, leads: DataRow[]) {
+  const name = row.name.trim().toLowerCase();
+  const phone = normalizePhone(row.phone);
+  const email = row.email.trim().toLowerCase();
+  return leads.some(existing =>
+    (name && String(existing.name || "").trim().toLowerCase() === name) ||
+    (phone && normalizePhone(existing.phone) === phone) ||
+    (email && String(existing.email || "").trim().toLowerCase() === email)
+  );
 }
 function ColdCallPlanner({ leads, view, onView, onAdd, onEdit, onImport, onDelete }: { leads: DataRow[]; view: "today" | "upcoming" | "overdue" | "all"; onView: (view: "today" | "upcoming" | "overdue" | "all") => void; onAdd: () => void; onEdit: (row: DataRow) => void; onImport: (rows: DataRow[]) => void; onDelete: (row: DataRow) => void }) {
   const [draftText, setDraftText] = useState("");
   const [preview, setPreview] = useState<ImportedProspect[]>([]);
   const [fileName, setFileName] = useState("");
-  const [chatMessage, setChatMessage] = useState("Paste rough notes with company, location, contact person and phone number. I’ll organise them for review.");
-  const prepareImport = (value: string) => { const parsed = parseProspectText(value); setDraftText(value); setPreview(parsed); setChatMessage(parsed.length + " prospect(s) organised. Check the preview before adding them."); };
-  const importProspects = () => { const existing = new Set(leads.map(row => String(row.name || "").trim().toLowerCase())); const fresh = preview.filter(row => { const key = row.name.trim().toLowerCase(); if (existing.has(key)) return false; existing.add(key); return true; }); onImport(fresh.map(row => ({ ...row, id: makeId(), source: "Cold Call Inbox", status: "New", callOutcome: "Not called yet" })) as DataRow[]); setChatMessage(fresh.length + " new prospect(s) added. " + (preview.length-fresh.length) + " duplicate(s) skipped."); setDraftText(""); setPreview([]); setFileName(""); };
+  const [chatMessage, setChatMessage] = useState("Paste rough company notes or upload a file. I’ll extract the details and let you review them before saving.");
+  const prepareImport = (value: string) => {
+    const parsed = parseProspectText(value);
+    setDraftText(value); setPreview(parsed);
+    setChatMessage(parsed.length ? parsed.length + " prospect(s) detected. Review and correct the fields below." : "I couldn't identify a company name yet. Try adding a company name or a Company: label.");
+  };
+  const updatePreview = (index: number, key: ProspectField, value: string) => setPreview(current => current.map((row, i) => i === index ? { ...row, [key]: value } : row));
+  const importProspects = () => {
+    const seenNames = new Set<string>(); const seenPhones = new Set<string>(); const seenEmails = new Set<string>();
+    const fresh = preview.filter(row => {
+      const name = row.name.trim().toLowerCase(); const phone = normalizePhone(row.phone); const email = row.email.trim().toLowerCase();
+      const duplicate = prospectDuplicate(row, leads) || (name && seenNames.has(name)) || (phone && seenPhones.has(phone)) || (email && seenEmails.has(email));
+      if (!duplicate) { if (name) seenNames.add(name); if (phone) seenPhones.add(phone); if (email) seenEmails.add(email); }
+      return !duplicate && Boolean(name);
+    });
+    onImport(fresh.map(row => ({
+      ...row, capacity: row.capacity ? Number(row.capacity.match(/[\d.]+/)?.[0] || 0) * (/mw/i.test(row.capacity) ? 1000 : 1) : "",
+      id: makeId(), source: "Cold Call Inbox", status: "New", callOutcome: "Not called yet"
+    })) as DataRow[]);
+    const skipped = preview.length - fresh.length;
+    setChatMessage(fresh.length + " prospect(s) added. " + skipped + " duplicate or incomplete record(s) skipped.");
+    setDraftText(""); setPreview([]); setFileName("");
+  };
   const todayKey = today();
   const scheduled = leads.filter(row => String(row.callDate || row.nextFollowup || "").trim());
   const todayCalls = scheduled.filter(row => String(row.callDate || row.nextFollowup) === todayKey);
@@ -658,14 +711,29 @@ function ColdCallPlanner({ leads, view, onView, onAdd, onEdit, onImport, onDelet
   const overdue = scheduled.filter(row => String(row.callDate || row.nextFollowup) < todayKey && !["Won", "Lost"].includes(String(row.status || "")));
   const visible = (view === "today" ? todayCalls : view === "upcoming" ? upcoming : view === "overdue" ? overdue : leads).slice().sort((a,b) => String(a.callDate || a.nextFollowup || "9999").localeCompare(String(b.callDate || b.nextFollowup || "9999")));
   const tabs = [{key:"today" as const,label:"Today",count:todayCalls.length},{key:"upcoming" as const,label:"Upcoming",count:upcoming.length},{key:"overdue" as const,label:"Overdue",count:overdue.length},{key:"all" as const,label:"All prospects",count:leads.length}];
+  const previewFields: { key: ProspectField; label: string }[] = [
+    {key:"name",label:"Company"},{key:"site",label:"Location"},{key:"contactPerson",label:"Contact person"},{key:"designation",label:"Designation"},
+    {key:"phone",label:"Phone"},{key:"email",label:"Email"},{key:"capacity",label:"Solar capacity"},{key:"notes",label:"Notes"}
+  ];
   return <div className="cold-call-page">
     <section className="module-card prospect-inbox">
-      <div className="inbox-heading"><div className="inbox-avatar"><Building2 size={18}/></div><div><b>Prospect Inbox</b><span>Drop your collected company information here</span></div><span className="inbox-live">READY TO ORGANISE</span></div>
+      <div className="inbox-heading"><div className="inbox-avatar"><Building2 size={18}/></div><div><b>Prospect Inbox</b><span>Paste rough notes or upload a company list</span></div><span className="inbox-live">RULE-BASED ASSISTANT</span></div>
       <div className="inbox-chat"><div className="inbox-bubble"><span>Panel Pure Assistant</span>{chatMessage}</div></div>
-      <label className="inbox-label">Paste your list or notes</label>
-      <textarea className="inbox-textarea" value={draftText} onChange={event => setDraftText(event.target.value)} placeholder={"Innomet Works\nLocation: Jeedimetla, Hyderabad\nContact: Suresh Reddy\nPhone: 9876543210\n\nNSL Warehouses\nMedchal\nRavi Kumar\n9848012345"} rows={5}/>
-      <div className="inbox-controls"><label className="inbox-upload"><input type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" onChange={async event => { const file=event.target.files?.[0]; if(file){setFileName(file.name);prepareImport(await file.text());} event.currentTarget.value=""; }}/><Plus size={15}/> Upload CSV / TXT</label><span>{fileName || "CSV, TSV or TXT"}</span><button className="secondary-button" onClick={() => prepareImport(draftText)} disabled={!draftText.trim()}>Organise details</button></div>
-      {preview.length ? <div className="inbox-preview"><div className="inbox-preview-head"><b>Organised preview</b><span>{preview.length} companies found</span></div><div className="inbox-preview-list">{preview.map((row,index)=><div key={index}><b>{row.name}</b><span>{row.site || "Location missing"} · {row.contactPerson || "Contact missing"}</span><small>{[row.phone,row.email].filter(Boolean).join(" · ") || "No phone/email"}</small></div>)}</div><button className="primary-button" onClick={importProspects}><Check size={16}/> Add {preview.length} prospects to planner</button></div> : null}
+      <label className="inbox-label">Company information</label>
+      <textarea className="inbox-textarea" value={draftText} onChange={event => setDraftText(event.target.value)} placeholder={"Innomet Works\nLocation: Jeedimetla, Hyderabad\nContact: Suresh Reddy\nDesignation: Maintenance Manager\nPhone: 9876543210\nCapacity: 100 kW"} rows={5}/>
+      <div className="inbox-controls"><label className="inbox-upload"><input type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" onChange={async event => { const file=event.target.files?.[0]; if(file){setFileName(file.name);prepareImport(await file.text());} event.currentTarget.value=""; }}/><Plus size={15}/> Upload CSV / TXT</label><span>{fileName || "CSV, TSV or TXT"}</span><button className="secondary-button" onClick={() => prepareImport(draftText)} disabled={!draftText.trim()}>Extract details</button></div>
+      {preview.length ? <div className="inbox-preview">
+        <div className="inbox-preview-head"><b>Review extracted details</b><span>{preview.length} records · edit anything before saving</span></div>
+        <div className="inbox-preview-edit-list">{preview.map((row,index) => {
+          const duplicate = prospectDuplicate(row, leads);
+          const issues = [!row.site && "Location missing", !row.phone && !row.email && "No phone or email", row.phone && normalizePhone(row.phone).length !== 10 && "Check phone number", row.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email) && "Check email"].filter(Boolean) as string[];
+          return <div className="inbox-preview-record" key={index}>
+            <div className="inbox-preview-record-heading"><b>{row.name || "Unnamed company"}</b><span className={duplicate ? "inbox-duplicate" : issues.length ? "inbox-warning" : "inbox-valid"}>{duplicate ? "Possible duplicate" : issues.length ? issues.join(" · ") : "Looks good"}</span></div>
+            <div className="inbox-preview-fields">{previewFields.map(field => <label key={field.key}><span>{field.label}</span><input value={row[field.key]} onChange={event => updatePreview(index,field.key,event.target.value)} /></label>)}</div>
+          </div>;
+        })}</div>
+        <button className="primary-button" onClick={importProspects}><Check size={16}/> Add reviewed prospects</button>
+      </div> : null}
     </section>
     <section className="module-card cold-call-workspace">
     <div className="cold-call-summary">
