@@ -5,7 +5,7 @@ import {
   CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight,
   CircleHelp, ClipboardCheck, Clock3, ExternalLink, FileText, Filter, FolderKanban, Gauge,
   HandCoins, LayoutDashboard, ListChecks, LogOut, Menu, MoreHorizontal,
-  Plus, Search, Settings, ShieldCheck, SunMedium, StickyNote, Users, Wallet, Wrench,
+  Plus, Search, Settings, ShieldCheck, SunMedium, Users, Wallet, Wrench,
   X, Download, MapPin, Phone, Mail, PanelTop, Building2, CalendarClock,
   ClipboardList, TrendingUp, UserRound, CircleDollarSign, BriefcaseBusiness, Link2
 } from "lucide-react";
@@ -16,7 +16,7 @@ import MobileBottomNav from "@/components/mobile-bottom-nav";
 type ModuleKey =
   | "overview" | "leads" | "coldcalls" | "clients" | "work" | "inspections"
   | "quotations" | "contracts" | "operations" | "finance" | "tasks"
-  | "reports" | "settings" | "links" | "notes" | "prospects";
+  | "reports" | "settings" | "links" | "prospects";
 
 type Field = {
   key: string;
@@ -36,7 +36,6 @@ const navGroups: { title: string; items: { key: ModuleKey; label: string; icon: 
     { key: "clients", label: "Clients", icon: Users },
     { key: "work", label: "Work scheduled", icon: CalendarClock },
     { key: "inspections", label: "Inspections", icon: ClipboardCheck },
-    { key: "notes", label: "NOTE", icon: StickyNote }
   ]},
   { title: "MANAGEMENT", items: [
     { key: "quotations", label: "Quotation tracker", icon: FileText },
@@ -66,7 +65,6 @@ const moduleInfo: Record<ModuleKey, { title: string; description: string; collec
   reports: { title: "Reports", description: "Review performance and export your business records." },
   settings: { title: "Settings", description: "Manage your company profile and field team." },
   links: { title: "Links", description: "Quick access to Panel Pure’s website and quotation tracker." },
-  notes: { title: "NOTE", description: "Capture ideas, reminders and important business notes in one place." },
   prospects: { title: "AI Solar Prospect Finder", description: "Discover Hyderabad businesses with probable rooftop solar and find their public business contacts." }
 };
 
@@ -472,7 +470,6 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
 
           {active === "coldcalls" ? <ColdCallPlanner leads={data.leads} view={callView} onView={setCallView} onAdd={() => openAdd("leads")} onEdit={(row) => openEdit("leads", row)} onImport={(rows) => updateData(current => ({ ...current, leads: [...rows, ...current.leads] }))} onDelete={(row) => deleteRow("leads", row.id)} /> : null}
 
-          {active === "notes" ? <NotesPanel notes={data.notes} onSave={(note) => updateData((current) => ({ ...current, notes: [note, ...current.notes.filter((item) => item.id !== note.id)] }))} onDelete={(id) => updateData((current) => ({ ...current, notes: current.notes.filter((item) => item.id !== id) }))} /> : null}
           {active === "prospects" ? <SolarProspectFinder leads={data.leads} onImport={(rows) => updateData(current => ({ ...current, leads: [...current.leads, ...rows] }))} /> : null}
 
           {active === "work" ? (
