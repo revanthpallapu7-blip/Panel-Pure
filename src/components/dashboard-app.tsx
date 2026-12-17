@@ -7,7 +7,7 @@ import {
   HandCoins, LayoutDashboard, ListChecks, LogOut, Menu, MoreHorizontal,
   Plus, Search, Settings, ShieldCheck, SunMedium, Users, Wallet, Wrench,
   X, Download, MapPin, Phone, Mail, PanelTop, Building2, CalendarClock,
-  ClipboardList, TrendingUp, UserRound, CircleDollarSign, BriefcaseBusiness, Link2
+  ClipboardList, TrendingUp, UserRound, CircleDollarSign, BriefcaseBusiness, Link2, Truck
 } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { AppData, CollectionKey, DataRow } from "@/lib/types";
@@ -16,7 +16,7 @@ import MobileBottomNav from "@/components/mobile-bottom-nav";
 type ModuleKey =
   | "overview" | "leads" | "coldcalls" | "clients" | "work" | "inspections"
   | "quotations" | "contracts" | "operations" | "finance" | "tasks"
-  | "reports" | "settings" | "links" | "prospects";
+  | "reports" | "settings" | "links" | "prospects" | "suppliers";
 
 type Field = {
   key: string;
@@ -34,6 +34,7 @@ const navGroups: { title: string; items: { key: ModuleKey; label: string; icon: 
     { key: "coldcalls", label: "Cold call planner", icon: Phone },
     { key: "prospects", label: "AI Prospect Finder", icon: Search },
     { key: "clients", label: "Clients", icon: Users },
+    { key: "suppliers", label: "Suppliers", icon: Truck },
     { key: "work", label: "Work scheduled", icon: CalendarClock },
     { key: "inspections", label: "Inspections", icon: ClipboardCheck },
   ]},
@@ -65,10 +66,20 @@ const moduleInfo: Record<ModuleKey, { title: string; description: string; collec
   reports: { title: "Reports", description: "Review performance and export your business records." },
   settings: { title: "Settings", description: "Manage your company profile and field team." },
   links: { title: "Links", description: "Quick access to Panel Pure’s website and quotation tracker." },
-  prospects: { title: "AI Solar Prospect Finder", description: "Discover Hyderabad businesses with probable rooftop solar and find their public business contacts." }
+  prospects: { title: "AI Solar Prospect Finder", description: "Discover Hyderabad businesses with probable rooftop solar and find their public business contacts." },
+  suppliers: { title: "Suppliers", description: "Save and find your supplier contacts, products and details.", collection: "suppliers", action: "Add supplier" }
 };
 
 const fields: Record<CollectionKey, Field[]> = {
+  suppliers: [
+    { key: "name", label: "Supplier / company name", required: true, placeholder: "Supplier name" },
+    { key: "contact", label: "Contact person" },
+    { key: "phone", label: "Phone / WhatsApp", placeholder: "+91 ..." },
+    { key: "email", label: "Email" },
+    { key: "products", label: "Products / materials supplied", placeholder: "Brushes, motors, batteries..." },
+    { key: "address", label: "Address / location", type: "textarea" },
+    { key: "notes", label: "Remarks", type: "textarea" }
+  ],
   leads: [
     { key: "name", label: "Company name", required: true, placeholder: "Company name" },
     { key: "contactPerson", label: "Contact person" },
@@ -175,6 +186,7 @@ const fields: Record<CollectionKey, Field[]> = {
 };
 
 const displayFields: Record<CollectionKey, string[]> = {
+  suppliers: ["name", "contact", "phone", "products", "email"],
   leads: ["name", "contactPerson", "phone", "site", "capacity", "status", "callDate", "callTime", "callOutcome", "nextFollowup"],
   clients: ["name", "contact", "phone", "site", "capacity", "status"],
   work: ["client", "site", "date", "time", "assigned", "panels", "status", "beforePhotos", "afterPhotos"],
