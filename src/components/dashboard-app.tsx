@@ -892,52 +892,6 @@ function Reports({ data, onExport }: { data: AppData; onExport: (key: Collection
 }
 
 
-function NotesPanel({ notes, onSave, onDelete }: { notes: DataRow[]; onSave: (note: DataRow) => void; onDelete: (id: string) => void }) {
-  const [search, setSearch] = useState("");
-  const [draft, setDraft] = useState<{ id: string; text: string; createdAt: string } | null>(null);
-  const filtered = notes.filter((note) => [note.title, note.content].some((value) => String(value || "").toLowerCase().includes(search.trim().toLowerCase())));
-  function startNew() { setDraft({ id: "", text: "", createdAt: new Date().toISOString() }); }
-  function edit(note: DataRow) {
-    const title = String(note.title || "");
-    const content = String(note.content || "");
-    setDraft({ id: note.id, text: content && content !== title ? title + "\n" + content : title || content, createdAt: String(note.createdAt || new Date().toISOString()) });
-  }
-  function updateText(text: string) {
-    if (!draft) return;
-    const id = draft.id || makeId();
-    const nextDraft = { ...draft, id, text };
-    setDraft(nextDraft);
-    if (!text.trim()) {
-      if (draft.id) onDelete(draft.id);
-      return;
-    }
-    const lines = text.split("\n");
-    const title = lines[0].trim().slice(0, 120) || "New note";
-    const content = lines.slice(1).join("\n").trim();
-    onSave({ id, title, content, createdAt: draft.createdAt, updatedAt: new Date().toISOString() });
-  }
-  return <div className="notes-page">
-    {draft ? <section className="note-writing-view">
-      <div className="note-writing-toolbar">
-        <button type="button" className="note-back-button" onClick={() => setDraft(null)}><ChevronLeft size={19}/> Notes</button>
-        <span>Saved automatically</span>
-        {draft.id ? <button type="button" className="note-delete-button" aria-label="Delete note" onClick={() => { if (window.confirm("Delete this note?")) { onDelete(draft.id); setDraft(null); } }}><X size={17}/></button> : <span className="note-toolbar-spacer"/>}
-      </div>
-      <textarea className="note-quick-editor" autoFocus value={draft.text} onChange={(event) => updateText(event.target.value)} placeholder="Start writing..." />
-    </section> : <>
-      <div className="notes-toolbar">
-        <div className="notes-search"><Search size={16}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search notes"/></div>
-        <button className="primary-button" onClick={startNew}><Plus size={16}/> New note</button>
-      </div>
-      {filtered.length ? <div className="notes-list">{filtered.map((note) => <button type="button" className="note-list-row" key={note.id} onClick={() => edit(note)}>
-        <span className="note-list-copy"><b>{String(note.title || "New note")}</b><span>{String(note.content || note.title || "").replace(/\s+/g, " ").slice(0, 120)}</span></span>
-        <span className="note-list-date">{shortDate(note.updatedAt || note.createdAt)}</span>
-        <ChevronRight size={16}/>
-      </button>)}</div> : <div className="module-card notes-empty"><div className="empty-icon"><StickyNote size={22}/></div><b>{search ? "No notes found" : "No Notes"}</b><p>{search ? "Try another search." : "Tap New note and start writing."}</p></div>}
-    </>}
-  </div>;
-}
-
 
 type RooftopResult = {
   business: { name?: string; address?: string; phone?: string; website?: string; location?: { latitude: number; longitude: number }; placeId?: string };
