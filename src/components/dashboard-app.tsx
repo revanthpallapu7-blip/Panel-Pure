@@ -7,7 +7,7 @@ import {
   HandCoins, LayoutDashboard, ListChecks, LogOut, Menu, MoreHorizontal,
   Plus, Search, Settings, ShieldCheck, SunMedium, Users, Wallet, Wrench,
   X, Download, MapPin, Phone, Mail, PanelTop, Building2, CalendarClock,
-  ClipboardList, TrendingUp, UserRound, CircleDollarSign, BriefcaseBusiness, Link2
+  ClipboardList, TrendingUp, UserRound, CircleDollarSign, BriefcaseBusiness, Link2, Truck
 } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { AppData, CollectionKey, DataRow } from "@/lib/types";
@@ -16,7 +16,7 @@ import MobileBottomNav from "@/components/mobile-bottom-nav";
 type ModuleKey =
   | "overview" | "leads" | "coldcalls" | "clients" | "work" | "inspections"
   | "quotations" | "contracts" | "operations" | "finance" | "tasks"
-  | "reports" | "settings" | "links";
+  | "reports" | "settings" | "links" | "vendors";
 
 type Field = {
   key: string;
@@ -40,7 +40,8 @@ const navGroups: { title: string; items: { key: ModuleKey; label: string; icon: 
     { key: "quotations", label: "Quotation tracker", icon: FileText },
     { key: "contracts", label: "Contracts", icon: BriefcaseBusiness },
     { key: "operations", label: "Operations", icon: Wrench },
-    { key: "tasks", label: "Tasks", icon: ListChecks }
+    { key: "tasks", label: "Tasks", icon: ListChecks },
+    { key: "vendors", label: "Vendor", icon: Truck }
   ]},
   { title: "INSIGHTS", items: [
     { key: "finance", label: "Finance", icon: Wallet },
@@ -61,6 +62,7 @@ const moduleInfo: Record<ModuleKey, { title: string; description: string; collec
   operations: { title: "Operations", description: "Track field execution, teams and service delivery.", collection: "operations", action: "Add operation" },
   finance: { title: "Finance", description: "Monitor invoices, collections and operating expenses.", collection: "finance", action: "Add finance entry" },
   tasks: { title: "Tasks", description: "Keep follow-ups and internal actions moving.", collection: "tasks", action: "Add task" },
+  vendors: { title: "Vendor", description: "Save and manage supplier and service-provider contact details.", collection: "vendors", action: "Add vendor" },
   reports: { title: "Reports", description: "Review performance and export your business records." },
   settings: { title: "Settings", description: "Manage your company profile and field team." },
   links: { title: "Links", description: "Quick access to Panel Pure’s website and quotation tracker." }
@@ -162,6 +164,19 @@ const fields: Record<CollectionKey, Field[]> = {
     { key: "status", label: "Payment status", type: "select", options: ["Paid", "Pending", "Part paid", "Overdue"] },
     { key: "notes", label: "Notes", type: "textarea" }
   ],
+  vendors: [
+    { key: "name", label: "Vendor / company name", required: true },
+    { key: "contactPerson", label: "Contact person" },
+    { key: "category", label: "Category", placeholder: "Brushes, motors, equipment, transport..." },
+    { key: "phone", label: "Phone number", placeholder: "+91 ..." },
+    { key: "email", label: "Email", placeholder: "name@company.com" },
+    { key: "address", label: "Address / location", type: "textarea" },
+    { key: "products", label: "Products / services supplied", type: "textarea" },
+    { key: "gstin", label: "GSTIN" },
+    { key: "paymentTerms", label: "Payment terms" },
+    { key: "status", label: "Status", type: "select", options: ["Active", "Preferred", "Inactive"] },
+    { key: "notes", label: "Notes", type: "textarea" }
+  ],
   tasks: [
     { key: "title", label: "Task", required: true },
     { key: "assigned", label: "Assigned to" },
@@ -181,7 +196,8 @@ const displayFields: Record<CollectionKey, string[]> = {
   contracts: ["client", "site", "start", "end", "value", "status"],
   operations: ["job", "client", "date", "assigned", "status", "cost"],
   finance: ["title", "category", "employee", "wagePeriod", "date", "type", "amount", "paymentMethod", "status"],
-  tasks: ["title", "assigned", "due", "priority", "status"]
+  tasks: ["title", "assigned", "due", "priority", "status"],
+  vendors: ["name", "contactPerson", "category", "phone", "email", "status"]
 };
 
 const labelFor: Record<string, string> = { ...Object.fromEntries(
