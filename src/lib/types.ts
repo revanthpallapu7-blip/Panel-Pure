@@ -20,7 +20,8 @@ export type CollectionKey =
   | "contracts"
   | "operations"
   | "finance"
-  | "tasks";
+  | "tasks"
+  | "vendors";
 
 export type AppData = {
   leads: DataRow[];
@@ -32,6 +33,7 @@ export type AppData = {
   operations: DataRow[];
   finance: DataRow[];
   tasks: DataRow[];
+  vendors: DataRow[];
   settings: Settings;
 };
 
@@ -45,6 +47,7 @@ export const emptyData: AppData = {
   operations: [],
   finance: [],
   tasks: [],
+  vendors: [],
   settings: {
     companyName: "Panel Pure",
     serviceArea: "Hyderabad, Telangana",
