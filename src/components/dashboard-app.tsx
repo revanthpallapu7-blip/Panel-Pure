@@ -253,7 +253,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
 
   useEffect(() => {
     if (!dirty) return;
-    const version = ++saveVersion.current;
+    const version = saveVersion.current;
     const snapshot = data;
     const timer = window.setTimeout(() => {
       saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
@@ -312,6 +312,8 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
   }, [dirty, saveState]);
 
   const updateData = (updater: (current: AppData) => AppData) => {
+    // Invalidate any in-flight save immediately, before React runs the next effect.
+    saveVersion.current += 1;
     dirtyRef.current = true;
     setData((current) => updater(current));
     setDirty(true);
@@ -566,7 +568,7 @@ export default function DashboardApp({ initialData }: { initialData: AppData }) 
             </section>
           ) : null}
 
-          {active === "finance" ? <WageSummary rows={data.finance} /> : null}
+          {active === "finance" ? <FinanceSummary rows={data.finance} /> : null}
 
           {active === "reports" ? (
             <Reports data={data} onExport={exportCSV} />
@@ -698,19 +700,34 @@ function ColdCallPlanner({ leads, view, onView, onAdd, onEdit, onImport, onDelet
   </div>;
 }
 
-function WageSummary({ rows }: { rows: DataRow[] }) {
-  const wageRows = rows.filter((row) => row.category === "Employee wage");
-  const paid = wageRows.filter((row) => row.status === "Paid").reduce((sum, row) => sum + Number(row.amount || 0), 0);
-  const pending = wageRows.filter((row) => row.status !== "Paid").reduce((sum, row) => sum + Number(row.amount || 0), 0);
+function FinanceSummary({ rows }: { rows: DataRow[] }) {
+  const normalized = rows.map((row) => ({
+    ...row,
+    type: String(row.type || "").trim().toLowerCase(),
+    status: String(row.status || "").trim().toLowerCase()
+  }));
+  const incomeRows = normalized.filter((row) => row.type === "income" || row.type === "collection");
+  const expenseRows = normalized.filter((row) => row.type === "expense");
+  const sum = (items: DataRow[]) => items.reduce((total, row) => total + Math.max(0, Number(row.amount) || 0), 0);
+  const incomeTotal = sum(incomeRows);
+  const incomePaid = sum(incomeRows.filter((row) => row.status === "paid"));
+  const expenseTotal = sum(expenseRows);
+  const expensePaid = sum(expenseRows.filter((row) => row.status === "paid"));
+  const wageRows = normalized.filter((row) => String(row.category || "").trim().toLowerCase() === "employee wage");
   const people = new Set(wageRows.map((row) => String(row.employee || "").trim()).filter(Boolean)).size;
-  return <section className="wage-summary-grid">
-    <div className="wage-summary-card"><span>Wages paid</span><b>{money(paid)}</b><small>Recorded as paid</small></div>
-    <div className="wage-summary-card"><span>Wages pending</span><b>{money(pending)}</b><small>Pending / part paid / overdue</small></div>
-    <div className="wage-summary-card"><span>Employees tracked</span><b>{people}</b><small>{wageRows.length} wage entries</small></div>
-    <div className="wage-summary-note"><b>Employee wage records</b><p>Choose “Employee wage”, enter the exact employee name from Settings, amount, payment date and status. Paid wage entries appear in that employee’s portal.</p></div>
+  const cards = [
+    { label: "Income recorded", value: incomeTotal, note: incomeRows.length + " income / collection entries" },
+    { label: "Income received", value: incomePaid, note: "Entries marked Paid" },
+    { label: "Expenses recorded", value: expenseTotal, note: expenseRows.length + " expense entries" },
+    { label: "Expenses paid", value: expensePaid, note: "Entries marked Paid" },
+    { label: "Net cash flow", value: incomePaid - expensePaid, note: "Received income minus paid expenses" },
+    { label: "Employees tracked", value: people, note: wageRows.length + " employee wage entries", isCount: true }
+  ];
+  return <section className="finance-summary-grid">
+    {cards.map((card) => <div className="wage-summary-card" key={card.label}><span>{card.label}</span><b>{card.isCount ? card.value : money(card.value)}</b><small>{card.note}</small></div>)}
+    <div className="finance-summary-note"><b>Live finance summary</b><p>These totals recalculate as soon as you add, edit or delete a finance entry. “Recorded” includes all statuses; “received” and “paid” include only entries marked Paid. Income includes both Income and Collection entries.</p></div>
   </section>;
 }
-
 function Overview({
   leads, clients, jobs, completed, contracts, income, expenses, jobsList, leadsList,
   onWork, onLeads, onAddWork
