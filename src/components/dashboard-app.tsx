@@ -716,11 +716,11 @@ function FinanceSummary({ rows }: { rows: DataRow[] }) {
   const wageRows = normalized.filter((row) => String(row.category || "").trim().toLowerCase() === "employee wage");
   const people = new Set(wageRows.map((row) => String(row.employee || "").trim()).filter(Boolean)).size;
   const cards = [
-    { label: "Income recorded", value: incomeTotal, note: incomeRows.length + " income / collection entries" },
-    { label: "Income received", value: incomePaid, note: "Entries marked Paid" },
-    { label: "Expenses recorded", value: expenseTotal, note: expenseRows.length + " expense entries" },
-    { label: "Expenses paid", value: expensePaid, note: "Entries marked Paid" },
-    { label: "Net cash flow", value: incomePaid - expensePaid, note: "Received income minus paid expenses" },
+    { label: "Income recorded", value: incomeTotal, note: incomeRows.length + " income / collection entries", isCount: false },
+    { label: "Income received", value: incomePaid, note: "Entries marked Paid", isCount: false },
+    { label: "Expenses recorded", value: expenseTotal, note: expenseRows.length + " expense entries", isCount: false },
+    { label: "Expenses paid", value: expensePaid, note: "Entries marked Paid", isCount: false },
+    { label: "Net cash flow", value: incomePaid - expensePaid, note: "Received income minus paid expenses", isCount: false },
     { label: "Employees tracked", value: people, note: wageRows.length + " employee wage entries", isCount: true }
   ];
   return <section className="finance-summary-grid">
