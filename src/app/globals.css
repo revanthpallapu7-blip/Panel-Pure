@@ -590,7 +590,11 @@ tbody tr:hover { background: #fbfdfb; }
 .proof-link:hover { background:#dfece1; }
 .proof-empty { color:#aab3ac; }
 
-/* Wage tracking and employee assignment alerts */
+/* Finance and employee wage summaries */
+.finance-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.finance-summary-note{grid-column:1/-1;padding:16px;border:1px solid #e5ece6;border-radius:11px;background:#f8faf8}
+.finance-summary-note b{color:#365741;font-size:11px}
+.finance-summary-note p{margin:5px 0 0;color:#7d8b81;font-size:10px;line-height:1.6}
 .wage-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
 .wage-summary-card,.wage-summary-note{padding:16px;border:1px solid #e5ece6;border-radius:11px;background:#fff}
 .wage-summary-card{display:flex;flex-direction:column;gap:5px}
@@ -621,7 +625,7 @@ tbody tr:hover { background: #fbfdfb; }
 .staff-wage-row em{padding:4px 7px;border-radius:20px;background:#f7f1e5;color:#927344;font-size:8px;font-style:normal;font-weight:700}
 .staff-wage-row em.is-paid{background:#eaf4ec;color:#4d8058}
 .staff-no-wages{margin:13px 0 2px;color:#9aa49c;font-size:10px}
-@media(max-width:760px){.wage-summary-grid{grid-template-columns:1fr 1fr}.wage-summary-note{grid-column:1/-1}.staff-toolbar-actions{align-items:flex-start;flex-direction:column;gap:7px}.staff-wages{padding:14px}.staff-wage-row{gap:8px;flex-wrap:wrap}.staff-wage-row>div{flex-basis:60%}}
+@media(max-width:760px){.finance-summary-grid,.wage-summary-grid{grid-template-columns:1fr 1fr}.finance-summary-note,.wage-summary-note{grid-column:1/-1}.staff-toolbar-actions{align-items:flex-start;flex-direction:column;gap:7px}.staff-wages{padding:14px}.staff-wage-row{gap:8px;flex-wrap:wrap}.staff-wage-row>div{flex-basis:60%}}
 
 
 /* Cold call planner */
