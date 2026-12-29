@@ -38,8 +38,27 @@ export function verifySessionToken(token?: string | null) {
 export function passwordMatches(value: unknown) {
   return safeEqual(value, process.env.ADMIN_PASSWORD);
 }
-export function employeePasswordMatches(value: unknown) {
-  return safeEqual(value, process.env.EMPLOYEE_PASSWORD);
+export function employeePasswordMatchesFor(name: string, value: unknown) {
+  const configured = process.env.EMPLOYEE_PASSWORDS_JSON;
+  if (!configured || !name.trim()) return false;
+  try {
+    const passwords = JSON.parse(configured) as unknown;
+    if (!passwords || typeof passwords !== "object" || Array.isArray(passwords)) return false;
+    const entries = passwords as Record<string, unknown>;
+    const key = Object.keys(entries).find((candidate) => candidate.trim().toLowerCase() === name.trim().toLowerCase());
+    return key ? safeEqual(value, typeof entries[key] === "string" ? entries[key] as string : undefined) : false;
+  } catch {
+    return false;
+  }
+}
+export function isSameOriginRequest(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
 }
 export function createEmployeeSessionToken(employeeName: string) {
   const expiresAt = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
