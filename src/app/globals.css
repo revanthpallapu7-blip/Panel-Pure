@@ -91,6 +91,12 @@ a { color: inherit; text-decoration: none; }
 .text-button:hover { color: #193d2e; }
 
 .welcome-strip { min-height: 170px; border-radius: 13px; padding: 25px 28px; background: linear-gradient(110deg, #eaf1eb, #f2f5ed 65%, #e5ede5); border: 1px solid #e2ebe3; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; margin-bottom: 19px; }
+.welcome-strip-art { position: relative; width: 100%; overflow: hidden; border-radius: 13px; margin-bottom: 19px; line-height: 0; border: 1px solid #dce8df; background: #eef4ee; }
+.welcome-banner-image { display: block; width: 100%; height: auto; }
+.welcome-action-overlay { position: absolute; z-index: 3; top: 18.4%; right: 3.9%; width: 17.8%; height: 19.2%; margin: 0; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: pointer; }
+.welcome-action-overlay:hover { background: rgba(255,255,255,.06); }
+.welcome-action-overlay:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px #174b35; }
+.welcome-strip-mobile { display: none; }
 .welcome-strip .eyebrow { color: #789080; }
 .welcome-strip h2 { font: 700 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif, sans-serif; color: #254534; letter-spacing: -.035em; margin: 9px 0 6px; }
 .welcome-strip p { margin: 0; color: #6f8376; font-size: 11px; }
@@ -349,6 +355,8 @@ tbody tr:hover { background: #fbfdfb; }
   .heading-actions { align-self: center; }
   .heading-actions .secondary-button { display: none; }
   .heading-actions .primary-button { padding: 0 10px; font-size: 10px; }
+  .welcome-strip-art { display: none; }
+  .welcome-strip-mobile { display: flex; }
   .welcome-strip { padding: 22px 18px; min-height: 160px; align-items: flex-start; flex-direction: column; gap: 15px; }
   .welcome-strip h2 { font-size: 18px; max-width: 320px; line-height: 1.3; }
   .welcome-strip p { max-width: 280px; line-height: 1.5; }
