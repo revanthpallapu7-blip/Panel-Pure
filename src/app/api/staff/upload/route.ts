@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { del, put } from "@vercel/blob";
 import { randomUUID } from "node:crypto";
-import { employeeFromRequest } from "@/lib/auth";
+import { employeeFromRequest, isSameOriginRequest } from "@/lib/auth";
 import { readDashboardData, writeDashboardData } from "@/lib/data";
 import type { DataRow } from "@/lib/types";
 
@@ -16,6 +16,7 @@ function parsePhotos(value: unknown): string[] {
   catch { return []; }
 }
 export async function DELETE(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   const employee = employeeFromRequest(request);
   if (!employee) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
@@ -49,6 +50,7 @@ export async function DELETE(request: NextRequest) {
   }
 }
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   const employee = employeeFromRequest(request);
   if (!employee) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
@@ -62,6 +64,17 @@ export async function POST(request: NextRequest) {
     }
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       return NextResponse.json({ error: "Use a JPG, PNG or WEBP image." }, { status: 415 });
+    }
+    const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const isJpeg = signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff;
+    const isPng = signature.length >= 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => signature[index] === byte);
+    const isWebp = signature.length >= 12 &&
+      String.fromCharCode(...signature.slice(0, 4)) === "RIFF" &&
+      String.fromCharCode(...signature.slice(8, 12)) === "WEBP";
+    if ((file.type === "image/jpeg" && !isJpeg) ||
+        (file.type === "image/png" && !isPng) ||
+        (file.type === "image/webp" && !isWebp)) {
+      return NextResponse.json({ error: "The file contents do not match the selected image type." }, { status: 415 });
     }
     if (file.size > 8 * 1024 * 1024) return NextResponse.json({ error: "Each photo must be 8 MB or smaller." }, { status: 413 });
     const data = await readDashboardData();
