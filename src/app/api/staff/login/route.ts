@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createEmployeeSessionToken, employeePasswordMatches, staffCookieOptions } from "@/lib/auth";
+import { createEmployeeSessionToken, employeePasswordMatchesFor, isSameOriginRequest, staffCookieOptions } from "@/lib/auth";
 import { readDashboardData } from "@/lib/data";
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   try {
-    if (!process.env.EMPLOYEE_PASSWORD) return NextResponse.json({ error: "Employee sign-in is not activated yet. Ask the administrator to configure EMPLOYEE_PASSWORD in Vercel." }, { status: 503 });
+    if (!process.env.EMPLOYEE_PASSWORDS_JSON) return NextResponse.json({ error: "Employee sign-in is paused until individual employee passwords are configured by the administrator." }, { status: 503 });
     const body = await request.json();
     const name = typeof body?.name === "string" ? body.name.trim() : "";
-    if (!name || !employeePasswordMatches(body?.password)) {
+    if (!name || !employeePasswordMatchesFor(name, body?.password)) {
       return NextResponse.json({ error: "Employee name or password is incorrect." }, { status: 401 });
     }
     const data = await readDashboardData();
