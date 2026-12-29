@@ -744,7 +744,8 @@ function Overview({
   ];
   return (
     <div className="overview-content">
-      <div className="welcome-strip"><div><span className="eyebrow">YOUR BUSINESS, AT A GLANCE</span><h2>Good work starts with a clear plan.</h2><p>Keep your sites, people and service commitments moving forward.</p></div><button className="welcome-action" onClick={onAddWork}><Plus size={17} /> Plan a cleaning visit</button><div className="welcome-decoration"><SunMedium size={110} strokeWidth={0.7} /></div></div>
+      <div className="welcome-strip-art"><img className="welcome-banner-image" src="/panel-pure-overview-banner.svg" alt="Panel Pure — Cleaner panels. Higher generation. Good work starts with a clear plan." /><button className="welcome-action-overlay" aria-label="Plan a cleaning visit" title="Plan a cleaning visit" onClick={onAddWork} /></div>
+      <div className="welcome-strip welcome-strip-mobile"><div><span className="eyebrow">YOUR BUSINESS, AT A GLANCE</span><h2>Good work starts with a clear plan.</h2><p>Keep your sites, people and service commitments moving forward.</p></div><button className="welcome-action" onClick={onAddWork}><Plus size={17} /> Plan a cleaning visit</button><div className="welcome-decoration"><SunMedium size={110} strokeWidth={0.7} /></div></div>
       <div className="metrics-grid">{metrics.map((metric) => { const Icon = metric.icon; return <div className="metric-card" key={metric.label}><div className="metric-top"><span>{metric.label}</span><div className={"metric-icon " + metric.tone}><Icon size={18} /></div></div><div className="metric-value">{metric.value}</div><div className="metric-note">{metric.note}</div></div>; })}</div>
       <div className="overview-grid">
         <section className="module-card overview-jobs">
