@@ -701,7 +701,7 @@ function ColdCallPlanner({ leads, view, onView, onAdd, onEdit, onImport, onDelet
 }
 
 function FinanceSummary({ rows }: { rows: DataRow[] }) {
-  const normalized = rows.map((row) => ({
+  const normalized: DataRow[] = rows.map((row) => ({
     ...row,
     type: String(row.type || "").trim().toLowerCase(),
     status: String(row.status || "").trim().toLowerCase()
