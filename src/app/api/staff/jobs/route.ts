@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { employeeFromRequest } from "@/lib/auth";
+import { employeeFromRequest, isSameOriginRequest } from "@/lib/auth";
 import { readDashboardData, writeDashboardData } from "@/lib/data";
 import type { DataRow } from "@/lib/types";
 
@@ -20,12 +20,13 @@ export async function GET(request: NextRequest) {
       row.category === "Employee wage" &&
       String(row.employee || "").trim().toLowerCase() === employee.trim().toLowerCase()
     ).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
-    return NextResponse.json({ employee, jobs, wages });
+    return NextResponse.json({ employee, jobs, wages }, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return NextResponse.json({ error: "Unable to load assigned jobs." }, { status: 500 });
   }
 }
 export async function DELETE(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   const employee = employeeFromRequest(request);
   if (!employee) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
@@ -44,6 +45,7 @@ export async function DELETE(request: NextRequest) {
   }
 }
 export async function PATCH(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   const employee = employeeFromRequest(request);
   if (!employee) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
