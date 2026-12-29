@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createSessionToken, passwordMatches, sessionCookieOptions } from "@/lib/auth";
+import { createSessionToken, isSameOriginRequest, passwordMatches, sessionCookieOptions } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   try {
     const body = await request.json();
     if (!passwordMatches(body?.password)) {
