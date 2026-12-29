@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="293" viewBox="0 0 1400 293" fill="none">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1400" y2="293" gradientUnits="userSpaceOnUse"><stop stop-color="#F1F6F1"/><stop offset=".62" stop-color="#EDF4EC"/><stop offset="1" stop-color="#E3EEE7"/></linearGradient>
+  <linearGradient id="sky" x1="1000" y1="4" x2="1270" y2="260" gradientUnits="userSpaceOnUse"><stop stop-color="#B7D5DF"/><stop offset=".58" stop-color="#F3E8CF"/><stop offset="1" stop-color="#D9E7D9"/></linearGradient>
+  <linearGradient id="solar" x1="1090" y1="130" x2="1080" y2="300" gradientUnits="userSpaceOnUse"><stop stop-color="#315A70"/><stop offset="1" stop-color="#102B3A"/></linearGradient>
+  <linearGradient id="sunGlow" x1="1120" y1="90" x2="1120" y2="185" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF9E8" stop-opacity=".95"/><stop offset="1" stop-color="#F4D99B" stop-opacity="0"/></linearGradient>
+  <pattern id="panelGrid" width="64" height="30" patternUnits="userSpaceOnUse" patternTransform="skewX(-22)"><path d="M0 0H64M0 0V30" stroke="#B8D0D6" stroke-opacity=".5" stroke-width="1.2"/></pattern>
+  <clipPath id="round"><rect width="1400" height="293" rx="17"/></clipPath>
+  <clipPath id="solarClip"><path d="M789 221L1400 121V293H690L789 221Z"/></clipPath>
+</defs>
+<g clip-path="url(#round)">
+  <rect width="1400" height="293" fill="url(#bg)"/>
+  <path d="M755 0H1400V293H652C728 214 759 133 755 0Z" fill="#DDEBE2" fill-opacity=".7"/>
+  <path d="M800 0H1400V293H702C782 198 838 82 800 0Z" fill="#F7F7EF" fill-opacity=".75"/>
+  <path d="M846 0H1400V293H750C838 204 905 90 846 0Z" fill="url(#sky)"/>
+  <circle cx="1122" cy="148" r="76" fill="url(#sunGlow)"/>
+  <circle cx="1122" cy="115" r="22" fill="#FFF9E8" fill-opacity=".86"/>
+  <g fill="#778D82" opacity=".3">
+    <path d="M876 196h18v30h-18zM901 184h27v42h-27zM936 192h16v34h-16zM958 172h24v54h-24zM991 187h19v39h-19zM1017 177h31v49h-31zM1055 192h17v34h-17zM1079 181h22v45h-22z"/>
+  </g>
+  <path d="M789 221L1400 121V293H690L789 221Z" fill="url(#solar)"/>
+  <g clip-path="url(#solarClip)">
+    <path d="M780 217L1415 113V305H672L780 217Z" fill="url(#panelGrid)"/>
+    <path d="M822 205L822 305M900 192L900 305M980 179L980 305M1060 166L1060 305M1140 153L1140 305M1220 140L1220 305M1300 127L1300 305M1380 114L1380 305" stroke="#AFC8D2" stroke-opacity=".35" stroke-width="1"/>
+    <path d="M680 293L1400 174" stroke="#A9C3CB" stroke-opacity=".45" stroke-width="1"/>
+    <path d="M710 263L1400 151" stroke="#A9C3CB" stroke-opacity=".4" stroke-width="1"/>
+  </g>
+  <path d="M0 0H1400V293H0Z" fill="url(#bg)" opacity=".05"/>
+  <g transform="translate(50 31)">
+    <path d="M0 28L21 8H47L26 36H0Z" fill="#16855D"/>
+    <path d="M24 8H50L37 36H11Z" fill="#153C35"/>
+    <path d="M52 8H78L67 36H39Z" fill="#193F48"/>
+    <path d="M17 22L60 10M12 34L67 13" stroke="#F5FBF6" stroke-width="1.4" opacity=".9"/>
+    <text x="94" y="31" fill="#183A34" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" letter-spacing="-.8">Panel Pure</text>
+  </g>
+  <text x="52" y="93" fill="#71877D" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" letter-spacing="3">CLEANER PANELS. HIGHER GENERATION.</text>
+  <text x="52" y="139" fill="#192F30" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="700" letter-spacing="-1.2">Good work starts with a <tspan fill="#176344">clear plan.</tspan></text>
+  <path d="M487 145Q560 137 641 145" stroke="#176344" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="53" y="177" fill="#526B63" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400">Keep your sites, people and service commitments moving forward.</text>
+  <g transform="translate(53 216)" stroke="#176344" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 0L2 17h10l-3 17 13-21H12l4-13Z"/>
+  </g>
+  <text x="91" y="230" fill="#253C37" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="600">Maximize</text><text x="91" y="246" fill="#253C37" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="600">Solar Output</text>
+  <path d="M209 210V252" stroke="#BFD0C6" stroke-width="1"/>
+  <g transform="translate(235 216)" stroke="#176344" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 0L25 5V14C25 22 20 28 13 32C6 28 1 22 1 14V5L13 0Z"/><path d="M7 15l4 4 8-9"/></g>
+  <text x="274" y="230" fill="#253C37" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="600">Protect Your</text><text x="274" y="246" fill="#253C37" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="600">Investment</text>
+  <path d="M400 210V252" stroke="#BFD0C6" stroke-width="1"/>
+  <g transform="translate(426 220)" stroke="#176344" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 27V18M10 27V11M19 27V4M0 27H24M1 10l7-5 7 2 8-6"/></g>
+  <text x="465" y="230" fill="#253C37" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="600">Track Progress</text><text x="465" y="246" fill="#253C37" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="600">Effortlessly</text>
+  <g transform="translate(1097 54)">
+    <rect width="249" height="56" rx="12" fill="#174B35"/>
+    <path d="M28 28h17M36.5 19.5v17" stroke="#F5FAF6" stroke-width="2" stroke-linecap="round"/>
+    <text x="62" y="34" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700">Plan a Cleaning Visit</text>
+    <path d="M218 28h16m-7-7 7 7-7 7" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</g>
+<rect x=".6" y=".6" width="1398.8" height="291.8" rx="16.4" stroke="#DCE8DF" stroke-width="1.2"/>
+</svg>
